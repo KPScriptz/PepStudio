@@ -44,4 +44,4 @@ Homepage = "https://github.com/KPScriptz/PepStudio/tree/main/clipforge-pro"
 packages = ["cfp"]
 
 [tool.setuptools.package-data]
-cfp = ["assets/*.onnx", "assets/*.xml"]
+cfp = ["assets/*.onnx", "assets/*.xml", "assets/*.ttf", "assets/OFL.txt"]

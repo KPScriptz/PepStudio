@@ -26,7 +26,7 @@ import numpy as np
 from . import captions, proc
 from .config import ThumbStyle
 from .models import Thumbnail
-from .titles import POWER_WORDS, STOPWORDS, wrap_thumbnail_text
+from .titles import POWER_WORDS, STOPWORDS, stack_lines, wrap_thumbnail_text
 
 log = logging.getLogger("cfp.thumbs")
 
@@ -882,7 +882,8 @@ def measure_text(
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
             "-f", "lavfi", "-i", f"color=black:s={canvas_w}x{height}",
             "-frames:v", "1",
-            "-vf", f"ass=f='{escape_filter_path(ass_path)}'",
+            "-vf", f"ass=f='{escape_filter_path(ass_path)}'"
+                    f":fontsdir='{escape_filter_path(ASSETS)}'",
             "-f", "rawvideo", "-pix_fmt", "gray", "-",
         ], nice=True, stdout_bytes=True).stdout
     except Exception as exc:  # noqa: BLE001 - fall back to the estimate
@@ -939,6 +940,93 @@ def fit_font_size(
     return size
 
 
+def line_colour(index: int, total: int, style: ThumbStyle) -> str:
+    """White setup line, red punch line, blue closer."""
+    palette = list(style.line_colors) or [style.color]
+    white = palette[0]
+    red = palette[1] if len(palette) > 1 else white
+    blue = palette[2] if len(palette) > 2 else red
+    if total == 1:
+        return white
+    if index == total - 1 and total >= 3:
+        return blue
+    if index == 1:
+        return red
+    return white
+
+
+def fit_line_sizes(
+    lines: list[str], style: ThumbStyle, width: int, height: int, workdir: str,
+) -> list[int]:
+    """One font size PER LINE, so every line renders the same width.
+
+    This is what makes a one-word line huge next to a four-word line. A
+    single size for the whole block cannot produce it -- the short line just
+    comes out short.
+    """
+    target = int(width * style.stack_width)
+    sizes: list[int] = []
+    for line in lines:
+        size = max(16, int(height * 0.09))
+        measured, _ = measure_text([line], style, width, height, size, workdir)
+        if measured > 0:
+            size = max(16, int(size * target / measured))
+            check, _ = measure_text([line], style, width, height, size, workdir)
+            if check > 0:
+                size = max(16, int(size * target / check))
+        sizes.append(size)
+    return sizes
+
+
+def build_stacked_ass(
+    lines: list[str], sizes: list[int], style: ThumbStyle,
+    width: int, height: int, heights: list[int], top: int,
+) -> str:
+    """Per-line events: own size, own colour, glow underneath, crisp on top."""
+    rows: list[str] = []
+    gap = style.stack_gap
+    y = top
+    for i, (line, size, lh) in enumerate(zip(lines, sizes, heights)):
+        colour = line_colour(i, len(lines), style)
+        text = captions.escape_text(line.upper() if style.uppercase else line)
+        cy = y + lh // 2
+        pos = f"\\an5\\pos({width // 2},{cy})\\fs{size}"
+        if style.glow > 0 and colour != style.line_colors[0]:
+            rows.append(
+                f"Dialogue: 0,0:00:00.00,0:00:10.00,Thumb,,0,0,0,,"
+                f"{{{pos}\\1c{captions.inline_colour(colour)}"
+                f"\\3c{captions.inline_colour(colour)}"
+                f"\\bord{style.glow_border}\\shad0\\blur{style.glow}}}{text}"
+            )
+        rows.append(
+            f"Dialogue: 1,0:00:00.00,0:00:10.00,Thumb,,0,0,0,,"
+            f"{{{pos}\\1c{captions.inline_colour(colour)}}}{text}"
+        )
+        y += lh + int(size * gap)
+
+    bold = -1 if style.bold else 0
+    return "\n".join([
+        "[Script Info]",
+        "; ClipForge Pro stacked thumbnail",
+        "ScriptType: v4.00+",
+        f"PlayResX: {width}",
+        f"PlayResY: {height}",
+        "WrapStyle: 2",
+        "ScaledBorderAndShadow: yes",
+        "",
+        "[V4+ Styles]",
+        f"Format: {captions.STYLE_FORMAT}",
+        (
+            f"Style: Thumb,{style.font},{max(sizes)},{style.color},{style.color},"
+            f"{style.outline_color},&H64000000,{bold},0,0,0,100,100,0,0,1,"
+            f"{style.outline},{style.shadow},5,0,0,0,1"
+        ),
+        "",
+        "[Events]",
+        f"Format: {captions.EVENT_FORMAT}",
+    ] + rows) + "\n"
+
+
 def burn_text(image_path: str, ass_path: str, out_path: str) -> str:
     """libass over the still. Atomic rename so no half-written JPEG is served."""
     from .render import escape_filter_path
@@ -947,7 +1035,8 @@ def burn_text(image_path: str, ass_path: str, out_path: str) -> str:
     proc.run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
         "-i", image_path,
-        "-vf", f"ass=f='{escape_filter_path(ass_path)}'",
+        "-vf", f"ass=f='{escape_filter_path(ass_path)}'"
+                f":fontsdir='{escape_filter_path(ASSETS)}'",
         "-frames:v", "1", "-q:v", "2", tmp,
     ], nice=True)
     os.replace(tmp, out_path)
@@ -1066,6 +1155,67 @@ def make_thumbnails(
         ))
         return True
 
+    def render_stacked(cand: Candidate, aspect: str, label: str,
+                       draw_text: bool) -> bool:
+        """Lines each justified to the same width: the stacked cover look."""
+        comp = compose(cand.frame, cand.face, aspect)
+        img = grade(comp.image, style)
+        img = sharpen_subject(img, style.sharpen)
+        img = spotlight(img, comp.center, style)
+        height, width = img.shape[:2]
+        path = os.path.join(out_dir, f"{basename}_{label}.jpg")
+
+        rows = stack_lines(text, max_lines=3) if (draw_text and text) else []
+        if not rows:
+            return False
+
+        sizes = fit_line_sizes(rows, style, width, height, workdir)
+        heights = [
+            measure_text([r], style, width, height, sz, workdir)[1] or int(sz * 1.1)
+            for r, sz in zip(rows, sizes)
+        ]
+        block = sum(heights) + sum(int(sz * style.stack_gap) for sz in sizes[:-1])
+
+        # Keep the block inside the Instagram grid's centre 3:4 crop, and
+        # off the subject: text across a face is the one thing the style
+        # explicitly forbids.
+        safe_top = int(height * 0.14) if height > width else int(height * 0.04)
+        safe_bottom = int(height * 0.86) if height > width else int(height * 0.96)
+        top = safe_top
+
+        if cand.face is not None:
+            fh = float(cand.face[3]) * comp.scale
+            cy = comp.center[1]
+            clear_above = cy - fh * 0.75
+            clear_below = cy + fh * 0.85
+            if safe_top + block <= clear_above:
+                top = safe_top                       # sits above the face
+            elif clear_below + block <= safe_bottom:
+                top = int(clear_below)               # sits below the face
+            else:
+                # No clear band: take whichever side leaves more room.
+                above = clear_above - safe_top
+                below = safe_bottom - clear_below
+                top = safe_top if above >= below else int(
+                    max(safe_top, safe_bottom - block)
+                )
+        top = max(0, min(top, max(0, height - block)))
+
+        img = apply_scrim(img, style, top=(top < height * 0.4))
+        still = os.path.join(workdir, f"{basename}_{label}.png")
+        cv2.imwrite(still, img)
+        ass_path = os.path.join(workdir, f"{basename}_{label}.ass")
+        captions.write_ass(ass_path, build_stacked_ass(
+            rows, sizes, style, width, height, heights, top
+        ))
+        burn_text(still, ass_path, path)
+        out.append(Thumbnail(
+            path=path, frame_time=cand.time,
+            score=int(round(cand.score * 100)), aspect=aspect,
+            has_text=True, label=label, components=cand.components,
+        ))
+        return True
+
     def render(cand: Candidate, aspect: str, label: str, draw_text: bool) -> None:
         if style.cutout and aspect == "16:9":
             try:
@@ -1073,6 +1223,13 @@ def make_thumbnails(
                     return
             except Exception as exc:  # noqa: BLE001 - fall back to a normal layout
                 log.warning("split layout failed (%s); using the side layout", exc)
+
+        if style.text_mode == "stacked":
+            try:
+                if render_stacked(cand, aspect, label, draw_text):
+                    return
+            except Exception as exc:  # noqa: BLE001 - fall back to a plain band
+                log.warning("stacked text failed (%s); using the band layout", exc)
 
         layout = style.layout_wide if aspect == "16:9" else "banner"
         bias = style.subject_bias if layout == "side" else 0.0

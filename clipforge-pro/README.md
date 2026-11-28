@@ -225,6 +225,7 @@ other
 |---|---|---|---|
 | `brand` *(default)* | Yellow highlight, navy outline | Brand look | — |
 | `gaming` | Larger, lower, 2 words a frame | Huge text, hard black outline, no panel, heavy grade | `#gaming #gamingclips` |
+| `kpdoestech` | Lower, 2 words a frame | Stacked white/red/blue lines, Unbounded Black, IG-safe | `#kpdoestech` |
 | `playthrough` | Lower, 2 words a frame | Creator beside the action, corner label, white border | `#gaming #letsplay` |
 | `pepercollectibles` | Brand look | Brand look | `#pepercollectibles` |
 | `plain` | White on black, mixed case | No grade, black outline | — |
@@ -262,7 +263,7 @@ pytest -m "not slow"
 pytest
 ```
 
-228 tests. The fast suite runs in ~25 s and skips cleanly if the footage is absent;
+233 tests. The fast suite runs in ~25 s and skips cleanly if the footage is absent;
 `-m slow` adds the real end-to-end renders. `quality.mp4` is generated with segments
 of deliberately different image quality (dark, motion-blurred, vivid, sharp, washed
 out) so the frame picker can be tested against footage whose answer is known.
@@ -319,6 +320,10 @@ out) so the frame picker can be tested against footage whose answer is known.
   produces a washed-out glow, not a stroke.
 - **Cap how far a subject is upscaled.** A facecam inset stretched to fill half a
   1280x720 frame is mush; a smaller sharp subject beats a huge soft one.
+- **A stacked cover needs a font size PER LINE.** Sizing the whole block at once
+  is the obvious approach and it loses the entire effect: the look depends on every
+  line being justified to the same width, so that a one-word line renders huge.
+  Each line is measured and sized independently.
 - **Clips never overlap** and are always clamped to `[min-dur, max-dur]` and to the source,
   no matter what the model suggests.
 - **One bad clip doesn't sink the batch** — failures are isolated, reported in `clips.json`

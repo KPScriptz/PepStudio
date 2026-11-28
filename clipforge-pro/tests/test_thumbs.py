@@ -497,3 +497,67 @@ def test_a_small_subject_is_not_blown_up_without_limit(style):
     out = place_cutout(canvas.copy(), frame, alpha, st)
     painted = int((out.sum(axis=2) > 0).sum())
     assert painted <= int((80 * 1.2) ** 2 * 1.15), "subject exceeded the upscale cap"
+
+
+# ----------------------- stacked (cover) text ------------------------------ #
+
+def test_the_brand_font_is_bundled_with_its_licence():
+    from cfp.thumbs import ASSETS
+
+    assert os.path.getsize(os.path.join(ASSETS, "Unbounded-Black.ttf")) > 100000
+    assert os.path.exists(os.path.join(ASSETS, "OFL.txt"))
+
+
+def _kp_style():
+    from cfp.config import get_preset
+
+    return get_preset("kpdoestech").thumb
+
+
+def test_every_stacked_line_is_justified_to_the_same_width(tmp_path):
+    """The defining trait of the style: a one-word line renders huge because
+    each line gets its OWN size. One size for the block cannot do it."""
+    from cfp.thumbs import fit_line_sizes, measure_text
+
+    st = _kp_style()
+    lines = ["I TESTED", "EVERY", "GPU"]
+    sizes = fit_line_sizes(lines, st, 1080, 1920, str(tmp_path))
+    widths = [
+        measure_text([l], st, 1080, 1920, sz, str(tmp_path))[0]
+        for l, sz in zip(lines, sizes)
+    ]
+    target = 1080 * st.stack_width
+    for w in widths:
+        assert abs(w - target) < target * 0.06, widths
+    # The shortest line must end up with the largest type.
+    assert sizes[-1] > sizes[0] * 1.5
+
+
+def test_line_colours_follow_white_red_blue():
+    from cfp.thumbs import line_colour
+    from cfp.config import KP_BLUE, KP_RED, KP_WHITE
+
+    st = _kp_style()
+    assert line_colour(0, 1, st) == KP_WHITE
+    assert [line_colour(i, 3, st) for i in range(3)] == [KP_WHITE, KP_RED, KP_BLUE]
+    assert line_colour(1, 2, st) == KP_RED
+
+
+def test_stacking_puts_the_punch_word_on_its_own_line():
+    from cfp.titles import stack_lines
+
+    assert stack_lines("I TESTED EVERY GPU") == ["I TESTED", "EVERY", "GPU"]
+    assert stack_lines("ABSOLUTELY INSANE") == ["ABSOLUTELY", "INSANE"]
+    assert stack_lines("EXPLODED") == ["EXPLODED"]
+    assert stack_lines("") == []
+
+
+def test_stacked_ass_emits_a_glow_layer_under_each_coloured_line(tmp_path):
+    from cfp.thumbs import build_stacked_ass
+
+    st = _kp_style()
+    out = build_stacked_ass(["ONE", "TWO"], [200, 300], st, 1080, 1920, [220, 330], 300)
+    rows = [l for l in out.splitlines() if l.startswith("Dialogue:")]
+    assert len(rows) == 3          # white line + (glow + crisp) for the red line
+    assert any(r.startswith("Dialogue: 0,") and "\\blur" in r for r in rows)
+    assert sum(r.startswith("Dialogue: 1,") for r in rows) == 2

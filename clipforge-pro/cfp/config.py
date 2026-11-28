@@ -36,6 +36,11 @@ ASS_NAVY = "&H0040160A"             # rgb(10,22,64)   brand outline
 ASS_BLACK = "&H00000000"
 ASS_SHADOW = "&H64000000"           # 39% alpha black
 
+# KP Does Tech channel palette (RGB -> ASS BGR).
+KP_WHITE = "&H00FFFFFF"             # rgb(255,255,255)
+KP_RED = "&H00281EEB"               # rgb(235,30,40)
+KP_BLUE = "&H00FF8228"              # rgb(40,130,255)
+
 
 @dataclass(frozen=True)
 class CaptionStyle:
@@ -109,7 +114,15 @@ class ThumbStyle:
     cutout_max_upscale: float = 1.6  # never blow a small facecam up past this
     cutout_stroke: int = 9           # white outline around the subject, px
     panel: float = 0.5               # darkening behind the subject
-    text_mode: str = "big"           # big | badge (small corner label)
+    text_mode: str = "big"           # big | badge | stacked
+    # "stacked" is the saved-reels look: 2-4 short lines, each resized to the
+    # SAME width, so a one-word line renders huge. Each line therefore needs
+    # its own font size -- a single size for the block cannot do this.
+    stack_width: float = 0.80        # target line width, fraction of frame
+    stack_gap: float = 0.14          # gap between lines, fraction of line size
+    line_colors: tuple = (KP_WHITE, KP_RED, KP_BLUE)
+    glow: float = 14.0               # coloured glow blur behind a line
+    glow_border: float = 18.0        # how far the glow spreads
     badge_ratio: float = 0.058       # badge cap height, fraction of height
     border: int = 0                  # outer frame thickness in px
 
@@ -181,6 +194,21 @@ PRESETS: dict[str, Preset] = {
         ),
         style=replace(BRAND_STYLE, size=112, margin_v=340, words_per_frame=2),
         description="Creator cut out beside the action, with a corner label.",
+    ),
+    "kpdoestech": Preset(
+        name="kpdoestech",
+        forced_hashtags=("#kpdoestech",),
+        # The channel's established cover style: Unbounded Black, 2-4 stacked
+        # lines each justified to the same width, white / red / blue.
+        thumb=replace(
+            ThumbStyle(), font="Unbounded Black", text_mode="stacked",
+            uppercase=True, outline_color=ASS_BLACK, outline=9.0, shadow=11.0,
+            box=0.0, layout_wide="banner", saturation=1.20, s_curve=0.30,
+            contrast=1.04, vignette=0.22, spotlight=0.30, scrim=0.58,
+            scrim_height=0.52, max_chars_per_line=9,
+        ),
+        style=replace(BRAND_STYLE, size=112, margin_v=330, words_per_frame=2),
+        description="KP Does Tech cover style: stacked white/red/blue lines.",
     ),
     "plain": Preset(
         name="plain",

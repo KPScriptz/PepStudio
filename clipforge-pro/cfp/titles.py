@@ -646,6 +646,52 @@ def enrich_picks(picks, *, gaming: bool, preset=None, count: int = 5,
         pick.platforms = package(pick.title, pick.hashtags)
 
 
+def stack_lines(text: str, max_lines: int = 3) -> list[str]:
+    """Split into 2-4 stacked lines with the punch word alone on its own.
+
+    Each line is later resized to the same width, so a line holding one short
+    word renders huge. Putting the strongest word alone is what buys that.
+    """
+    words = [w for w in (text or "").split() if w]
+    if not words:
+        return []
+    if len(words) == 1:
+        return words
+
+    lower = [re.sub(r"[^a-z]", "", w.lower()) for w in words]
+    punch = next(
+        (i for i, w in enumerate(lower) if w in POWER_WORDS),
+        None,
+    )
+    if punch is None:
+        punch = max(range(len(words)), key=lambda i: len(lower[i]))
+    # A punch word buried mid-phrase reads oddly alone; prefer the last word.
+    if punch not in (0, len(words) - 1) and len(words) > 2:
+        punch = len(words) - 1
+
+    before = words[:punch]
+    after = words[punch + 1:]
+    lines: list[str] = []
+
+    def add_group(group: list[str], budget: int) -> None:
+        if not group:
+            return
+        if budget <= 1 or len(group) == 1:
+            lines.append(" ".join(group))
+            return
+        mid = (len(group) + 1) // 2
+        lines.append(" ".join(group[:mid]))
+        lines.append(" ".join(group[mid:]))
+
+    room = max_lines - 1
+    add_group(before, room if not after else 1)
+    lines.append(words[punch])
+    if after and len(lines) < max_lines:
+        lines.append(" ".join(after))
+
+    return [l for l in lines if l][:max_lines]
+
+
 def package(title: str, hashtags: list[str]) -> dict:
     """Per-platform caption text, trimmed to each platform's limit."""
     out: dict[str, dict] = {}
