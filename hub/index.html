@@ -1,0 +1,1914 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KP Command Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: phone-first app shell — sticky meter header, scrolling view, fixed 5-tab bar.
+   Palette is PepStudio CHROME DEEP: obsidian chrome, panel, well, input wells + lane tokens. */
+:root{
+  color-scheme: dark;
+  --bg:#09090b; --panel:#151518; --well:#1b1b1f; --input:#0c0c0e;
+  --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.14);
+  --ink:#f4f4f5; --ink-2:#a1a1aa; --ink-3:#71717a;
+  --violet:#5a3791; --cobalt:#2244a0; --teal:#1a7468; --amber:#bc5333; --ochre:#cb812b;
+  --hot:#ef4444; --warm:#f97316; --cool:#3b82f6;
+  --accent:#4a7bd4; --accent-ink:#ffffff;
+  --good:#2ea88f; --warn:#cb812b; --crit:#ef4444;
+  --font-display:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --font-body:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono','SF Mono',Menlo,monospace;
+  --r:14px; --r-sm:10px;
+  --pad:16px;
+  --tabbar:62px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--font-body); font-size:15px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  display:flex; flex-direction:column;
+  overflow:hidden;
+}
+h1,h2,h3{font-family:var(--font-display); text-wrap:balance; margin:0}
+button{font:inherit; color:inherit; cursor:pointer}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:6px}
+.num{font-family:var(--font-mono); font-variant-numeric:tabular-nums}
+
+/* ---------- header ---------- */
+header{
+  flex:none; background:var(--bg); border-bottom:1px solid var(--line);
+  padding:calc(env(safe-area-inset-top) + 10px) var(--pad) 10px;
+  display:flex; align-items:center; gap:12px;
+}
+.brand{display:flex; align-items:center; gap:9px; min-width:0}
+.brand-mark{
+  width:28px;height:28px;border-radius:8px;flex:none;
+  background:linear-gradient(145deg,var(--violet),var(--cobalt));
+  display:grid;place-items:center;
+}
+.brand-mark svg{width:16px;height:16px;color:#fff}
+.brand-name{font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.brand-sub{font-size:11px;color:var(--ink-3);white-space:nowrap}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.meter{
+  display:flex;flex-direction:column;align-items:flex-end;gap:3px;
+  padding:5px 9px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);
+}
+.meter-top{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}
+.meter-val{font-family:var(--font-mono);font-weight:600;font-size:13px;color:var(--ink)}
+.meter-val.zero{color:var(--crit)}
+.meter-bar{width:66px;height:3px;border-radius:2px;background:var(--input);overflow:hidden}
+.meter-fill{height:100%;background:var(--accent);width:0%}
+.meter-fill.zero{background:var(--crit)}
+.icon-btn{
+  width:34px;height:34px;flex:none;border:1px solid var(--line);background:var(--panel);
+  border-radius:var(--r-sm);display:grid;place-items:center;color:var(--ink-2);
+}
+.icon-btn:hover{color:var(--ink);border-color:var(--line-2)}
+.icon-btn svg{width:17px;height:17px}
+
+/* ---------- view ---------- */
+main{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  padding:var(--pad) var(--pad) calc(var(--tabbar) + env(safe-area-inset-bottom) + 24px)}
+.view{display:none;flex-direction:column;gap:14px}
+.view.on{display:flex}
+.view-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.view-head h1{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.view-head p{margin:0;font-size:13px;color:var(--ink-3)}
+
+/* ---------- card ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card-h{display:flex;align-items:center;gap:9px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.card-h.plain{border-bottom:none}
+.card-h svg{width:15px;height:15px;color:var(--ink-3);flex:none}
+.card-h h2{font-size:13px;font-weight:600;letter-spacing:.01em;text-transform:uppercase;color:var(--ink-2)}
+.card-h .right{margin-left:auto;display:flex;align-items:center;gap:7px}
+.card-b{padding:14px}
+.card-b.tight{padding:10px 14px}
+.stripe{height:2px;width:100%}
+.stripe.hot{background:var(--hot)} .stripe.warm{background:var(--warm)} .stripe.cool{background:var(--cool)}
+
+/* ---------- tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:1px;background:var(--line)}
+.tile{background:var(--panel);padding:13px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.tile-k{font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-v{font-family:var(--font-mono);font-weight:600;font-size:19px;letter-spacing:-.045em;color:var(--ink)}
+.tile-d{font-size:11px;color:var(--ink-3)}
+.tile-d.up{color:var(--good)} .tile-d.down{color:var(--crit)}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 13px;border-radius:var(--r-sm);border:1px solid var(--line-2);
+  background:var(--well);color:var(--ink);font-size:14px;font-weight:500;
+  min-height:40px;
+}
+.btn:hover{border-color:rgba(255,255,255,.24)}
+.btn svg{width:15px;height:15px;flex:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary .cost{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.34)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border-color:var(--line)}
+.btn.sm{padding:6px 10px;min-height:32px;font-size:13px}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.cost{
+  font-family:var(--font-mono);font-size:11px;font-weight:600;
+  padding:2px 6px;border-radius:5px;background:rgba(203,129,43,.16);color:var(--ochre);
+  border:1px solid rgba(203,129,43,.3);white-space:nowrap;
+}
+.cost.free{background:rgba(46,168,143,.14);color:var(--good);border-color:rgba(46,168,143,.3)}
+.cost.big{background:rgba(239,68,68,.14);color:var(--hot);border-color:rgba(239,68,68,.3)}
+
+/* ---------- chips / segments ---------- */
+.chips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;padding:7px 12px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel);font-size:13px;color:var(--ink-2);min-height:34px;
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+}
+.chip[aria-selected="true"]{background:var(--well);border-color:var(--line-2);color:var(--ink);font-weight:500}
+.chip .n{font-family:var(--font-mono);font-size:11px;color:var(--ink-3)}
+.chip[aria-selected="true"] .n{color:var(--accent)}
+
+/* ---------- rows ---------- */
+.rows{display:flex;flex-direction:column}
+.row{
+  display:flex;gap:11px;padding:12px 14px;border-bottom:1px solid var(--line);
+  text-align:left;background:none;border-left:none;border-right:none;border-top:none;width:100%;
+  align-items:flex-start;
+}
+.row:last-child{border-bottom:none}
+.row:hover{background:var(--well)}
+.av{
+  width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;
+  font-family:var(--font-display);font-weight:600;font-size:12px;color:#fff;
+  background:var(--well);
+}
+.row-main{min-width:0;flex:1}
+.row-t{display:flex;align-items:baseline;gap:8px}
+.row-name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-when{margin-left:auto;font-size:11px;color:var(--ink-3);flex:none;font-family:var(--font-mono)}
+.row-sub{font-size:13px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.row-meta{display:flex;align-items:center;gap:9px;margin-top:5px;font-size:11px;color:var(--ink-3);flex-wrap:wrap}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.tag{
+  font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;
+  padding:2px 6px;border-radius:5px;background:var(--well);color:var(--ink-3);border:1px solid var(--line);
+}
+.tag.brand{background:rgba(90,55,145,.22);color:#b79ae0;border-color:rgba(90,55,145,.4)}
+.tag.unread{background:rgba(74,123,212,.18);color:#8fb4f0;border-color:rgba(74,123,212,.36)}
+.tag.open{background:rgba(203,129,43,.16);color:var(--ochre);border-color:rgba(203,129,43,.3)}
+.tag.done{background:rgba(46,168,143,.14);color:var(--good);border-color:rgba(46,168,143,.3)}
+
+/* ---------- states ---------- */
+.state{padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center}
+.state svg{width:22px;height:22px;color:var(--ink-3)}
+.state-t{font-weight:600;font-size:14px}
+.state-p{font-size:13px;color:var(--ink-2);max-width:40ch}
+.state.err .state-t{color:var(--crit)}
+.state.err svg{color:var(--crit)}
+.spin{animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}*{transition:none!important}}
+.skel{height:10px;border-radius:5px;background:var(--well);margin:7px 0}
+
+/* ---------- forms ---------- */
+label.lb{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3);margin-bottom:6px}
+input[type=text],textarea,select{
+  width:100%;background:var(--input);border:1px solid var(--line);border-radius:var(--r-sm);
+  color:var(--ink);font:inherit;padding:10px 12px;
+}
+textarea{resize:vertical;min-height:92px;line-height:1.55}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);outline:none}
+.field{margin-bottom:12px}
+.hint{font-size:12px;color:var(--ink-3);margin-top:6px}
+
+/* ---------- sparkline ---------- */
+.spark{width:100%;height:56px;display:block}
+
+/* ---------- sheet ---------- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.66);opacity:0;pointer-events:none;transition:opacity .16s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:41;
+  background:var(--panel);border-top:1px solid var(--line-2);
+  border-radius:18px 18px 0 0;
+  padding:18px var(--pad) calc(env(safe-area-inset-bottom) + 18px);
+  transform:translateY(102%);transition:transform .2s ease;
+  max-height:86%;overflow-y:auto;
+}
+.sheet.on{transform:translateY(0)}
+.sheet-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sheet-h h3{font-size:16px;font-weight:600}
+.sheet-h .icon-btn{margin-left:auto}
+.grab{width:34px;height:4px;border-radius:2px;background:var(--line-2);margin:0 auto 14px}
+
+/* ---------- tabbar ---------- */
+nav.tabs{
+  flex:none;position:fixed;left:0;right:0;bottom:0;z-index:30;
+  background:rgba(9,9,11,.94);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(5,1fr);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.tab{
+  background:none;border:none;padding:8px 2px 9px;display:flex;flex-direction:column;
+  align-items:center;gap:3px;color:var(--ink-3);min-height:var(--tabbar);justify-content:center;
+}
+.tab svg{width:21px;height:21px}
+.tab span{font-size:10px;font-weight:500;letter-spacing:.01em}
+.tab[aria-selected="true"]{color:var(--ink)}
+.tab[aria-selected="true"] svg{color:var(--accent)}
+.tab .badge{
+  position:absolute;transform:translate(13px,-8px);
+  min-width:15px;height:15px;border-radius:8px;background:var(--accent);color:#fff;
+  font-family:var(--font-mono);font-size:9px;font-weight:600;display:grid;place-items:center;padding:0 3px;
+}
+
+/* ---------- toast ---------- */
+#toast{
+  position:fixed;left:50%;bottom:calc(var(--tabbar) + env(safe-area-inset-bottom) + 14px);
+  transform:translate(-50%,14px);z-index:50;
+  background:var(--well);border:1px solid var(--line-2);border-radius:var(--r-sm);
+  padding:10px 14px;font-size:13px;max-width:88%;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.bad{border-color:rgba(239,68,68,.5)}
+#toast.good{border-color:rgba(46,168,143,.5)}
+
+/* ---------- misc ---------- */
+.raw{
+  font-family:var(--font-mono);font-size:11px;background:var(--input);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:10px;overflow-x:auto;white-space:pre;color:var(--ink-2);
+  max-height:260px;overflow-y:auto;margin-top:10px;
+}
+details.rawwrap summary{font-size:12px;color:var(--ink-3);cursor:pointer;padding:4px 0}
+.note{
+  display:flex;gap:9px;padding:11px 12px;border-radius:var(--r-sm);
+  background:var(--well);border:1px solid var(--line);font-size:13px;color:var(--ink-2);
+}
+.note svg{width:15px;height:15px;flex:none;margin-top:2px;color:var(--ochre)}
+.note.good svg{color:var(--good)}
+.stale{font-size:10px;color:var(--ink-3);font-family:var(--font-mono)}
+.ext{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.ext svg{width:13px;height:13px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.kv:last-child{border-bottom:none}
+.kv dt{color:var(--ink-3)}
+.kv dd{margin:0;font-family:var(--font-mono);color:var(--ink);text-align:right}
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar-row{display:grid;grid-template-columns:1fr auto;gap:4px}
+.bar-lb{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-v{font-family:var(--font-mono);font-size:12px;color:var(--ink)}
+.bar-track{grid-column:1/-1;height:5px;background:var(--input);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;background:var(--cool);border-radius:3px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+<symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11 4.6a2 2 0 1 1 4 0A1.7 1.7 0 0 0 17.9 5.8l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 19.4 11a2 2 0 1 1 0 4z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 3 5 1.5 5 4.5a2.5 2.5 0 0 1-5 0M12 6.5v11"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></symbol>
+<symbol id="i-yt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></symbol>
+<symbol id="i-ig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></symbol>
+<symbol id="i-tt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4v8.5a4 4 0 1 1-4-4"/><path d="M15 4a5 5 0 0 0 5 5"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></symbol>
+</defs>
+</svg>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark"><svg><use href="#i-bolt"/></svg></div>
+    <div>
+      <div class="brand-name">Command Deck</div>
+      <div class="brand-sub" id="brandSub">KP Does Tech</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="meter" id="meter" role="status" aria-label="vidIQ credits">
+      <div class="meter-top"><svg style="width:12px;height:12px"><use href="#i-coin"/></svg><span class="meter-val" id="meterVal">—</span></div>
+      <div class="meter-bar"><div class="meter-fill" id="meterFill"></div></div>
+    </div>
+    <button class="icon-btn" id="btnSettings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============ PULSE ============ -->
+  <section class="view on" id="view-pulse" aria-labelledby="h-pulse">
+    <div class="view-head">
+      <h1 id="h-pulse">Pulse</h1>
+      <p id="pulseDate"></p>
+    </div>
+
+    <div class="card" id="cardAccounts">
+      <div class="card-h"><svg><use href="#i-plug"/></svg><h2>Connected</h2>
+        <div class="right"><span class="cost free">free</span></div>
+      </div>
+      <div id="accountsBody"><div class="card-b"><div class="skel" style="width:70%"></div><div class="skel" style="width:45%"></div></div></div>
+    </div>
+
+    <div class="card" id="cardYt">
+      <div class="card-h"><svg><use href="#i-yt"/></svg><h2>YouTube — lifetime</h2>
+        <div class="right"><span class="cost free">free</span></div>
+      </div>
+      <div id="ytBody"><div class="card-b"><div class="skel" style="width:60%"></div><div class="skel" style="width:40%"></div></div></div>
+    </div>
+
+    <div class="card" id="cardYt28">
+      <div class="card-h"><svg><use href="#i-pulse"/></svg><h2>YouTube — last 28 days</h2></div>
+      <div id="yt28Body"></div>
+    </div>
+
+    <div class="card" id="cardIg">
+      <div class="card-h"><svg><use href="#i-ig"/></svg><h2>Instagram — 30 days</h2></div>
+      <div id="igBody"></div>
+    </div>
+
+    <div class="card" id="cardTt">
+      <div class="card-h"><svg><use href="#i-tt"/></svg><h2>TikTok</h2></div>
+      <div class="card-b">
+        <div class="note"><svg><use href="#i-alert"/></svg><div>No TikTok account is connected to vidIQ, so there is nothing to read yet. Connect it in vidIQ, then this card fills in on the next refresh.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INBOX ============ -->
+  <section class="view" id="view-inbox" aria-labelledby="h-inbox">
+    <div class="view-head"><h1 id="h-inbox">Replies</h1><p>Comments you have not answered yet</p></div>
+    <div class="chips" role="tablist" aria-label="Platform">
+      <button class="chip" role="tab" id="segYt" aria-selected="true"><svg style="width:13px;height:13px"><use href="#i-yt"/></svg>YouTube</button>
+      <button class="chip" role="tab" id="segIg" aria-selected="false"><svg style="width:13px;height:13px"><use href="#i-ig"/></svg>Instagram</button>
+    </div>
+    <div id="replyPermit"></div>
+    <div id="inboxYt" class="card"><div id="inboxYtBody"></div></div>
+    <div id="inboxIg" style="display:none"></div>
+  </section>
+
+  <!-- ============ MAIL ============ -->
+  <section class="view" id="view-mail" aria-labelledby="h-mail">
+    <div class="view-head"><h1 id="h-mail">Mail</h1><p id="mailWho">Gmail · free to read</p></div>
+    <div class="chips" role="tablist" aria-label="Mail filter">
+      <button class="chip" role="tab" data-mail="unread" aria-selected="true">Needs reply <span class="n" id="nUnread"></span></button>
+      <button class="chip" role="tab" data-mail="brand" aria-selected="false">Brand &amp; sponsor <span class="n" id="nBrand"></span></button>
+      <button class="chip" role="tab" data-mail="important" aria-selected="false">Important <span class="n" id="nImportant"></span></button>
+    </div>
+    <div class="card"><div id="mailBody"></div></div>
+  </section>
+
+  <!-- ============ STUDIO ============ -->
+  <section class="view" id="view-studio" aria-labelledby="h-studio">
+    <div class="view-head"><h1 id="h-studio">Studio</h1><p>Titles and thumbnails</p></div>
+
+    <div class="card">
+      <div class="card-h"><svg><use href="#i-spark"/></svg><h2>Working title</h2></div>
+      <div class="card-b">
+        <div class="field">
+          <label class="lb" for="wtTitle">Title you are testing</label>
+          <input type="text" id="wtTitle" placeholder="The $20 gadget that replaced my $900 setup" autocomplete="off">
+        </div>
+        <div class="field">
+          <label class="lb" for="wtType">Format</label>
+          <select id="wtType"><option value="long">Long-form</option><option value="short">Short</option></select>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnClaudeTitles"><svg><use href="#i-spark"/></svg>Claude variants <span class="cost free">free</span></button>
+          <button class="btn" id="btnScoreTitle">Score it <span class="cost">5</span></button>
+          <button class="btn" id="btnVidiqTitles">vidIQ titles <span class="cost">5</span></button>
+        </div>
+        <div id="titleOut"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><svg><use href="#i-image"/></svg><h2>Thumbnail</h2>
+        <div class="right"><span class="cost big">22</span></div>
+      </div>
+      <div class="card-b">
+        <div class="field">
+          <label class="lb" for="thDir">Direction</label>
+          <textarea id="thDir" placeholder="What is in frame: subject, expression, the one object that carries the idea"></textarea>
+          <div class="hint">Your house style is prefilled below. Costs 22 credits a render, so get the direction right before you tap.</div>
+        </div>
+        <div class="field">
+          <label class="lb" for="thStyle">Style lock</label>
+          <textarea id="thStyle" style="min-height:64px"></textarea>
+        </div>
+        <div class="field">
+          <label class="lb" for="thOrient">Orientation</label>
+          <select id="thOrient"><option value="landscape">Landscape 16:9</option><option value="portrait">Portrait 9:16</option></select>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnThumb"><svg><use href="#i-image"/></svg>Render <span class="cost big">22</span></button>
+          <button class="btn" id="btnScoreThumb">Score current <span class="cost">5</span></button>
+        </div>
+        <div id="thumbOut"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><svg><use href="#i-yt"/></svg><h2>Your videos</h2>
+        <div class="right"><button class="btn sm" id="btnVideos">Load <span class="cost">5</span></button></div>
+      </div>
+      <div id="videosBody"><div class="card-b"><p class="hint" style="margin:0">Load your uploads to attach a real video to a title score or a thumbnail render.</p></div></div>
+    </div>
+  </section>
+
+  <!-- ============ GROW ============ -->
+  <section class="view" id="view-grow" aria-labelledby="h-grow">
+    <div class="view-head"><h1 id="h-grow">Grow</h1><p>What is working elsewhere, and when to post</p></div>
+
+    <div class="card">
+      <div class="card-h"><svg><use href="#i-trend"/></svg><h2>Outlier hunt</h2>
+        <div class="right"><span class="cost">5</span></div>
+      </div>
+      <div class="card-b">
+        <div class="field">
+          <label class="lb" for="olKey">Topic</label>
+          <input type="text" id="olKey" value="budget tech gadgets" autocomplete="off">
+        </div>
+        <div class="field">
+          <label class="lb" for="olType">Format</label>
+          <select id="olType"><option value="long">Long-form</option><option value="short">Shorts</option></select>
+        </div>
+        <button class="btn primary wide" id="btnOutliers">Find breakouts <span class="cost">5</span></button>
+        <div id="outliersOut"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><svg><use href="#i-pulse"/></svg><h2>Your view curve</h2>
+        <div class="right"><button class="btn sm" id="btnTrends">Load <span class="cost">5</span></button></div>
+      </div>
+      <div id="trendsBody"><div class="card-b"><p class="hint" style="margin:0">How fast your videos pick up views after publishing, against your own median.</p></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><svg><use href="#i-chat"/></svg><h2>Audience overlap &amp; best times</h2>
+        <div class="right"><button class="btn sm" id="btnSubs">Load <span class="cost">5</span></button></div>
+      </div>
+      <div id="subsBody"><div class="card-b"><p class="hint" style="margin:0">Channels your subscribers also watch, plus the strongest three-hour posting windows.</p></div></div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab" role="tab" data-tab="pulse" aria-selected="true"><svg><use href="#i-pulse"/></svg><span>Pulse</span></button>
+  <button class="tab" role="tab" data-tab="inbox" aria-selected="false"><svg><use href="#i-chat"/></svg><span>Replies</span></button>
+  <button class="tab" role="tab" data-tab="mail" aria-selected="false"><svg><use href="#i-mail"/></svg><span>Mail</span></button>
+  <button class="tab" role="tab" data-tab="studio" aria-selected="false"><svg><use href="#i-image"/></svg><span>Studio</span></button>
+  <button class="tab" role="tab" data-tab="grow" aria-selected="false"><svg><use href="#i-trend"/></svg><span>Grow</span></button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="grab"></div>
+  <div class="sheet-h"><h3 id="sheetTitle"></h3><button class="icon-btn" id="sheetClose" aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+  <div id="sheetBody"></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   KP Command Deck
+   One page, five tabs, two connectors (vidIQ + Gmail), Claude for drafting.
+   Money rule: nothing that costs vidIQ credits ever runs without a tap.
+   ============================================================ */
+
+const VQ = "vidIQ for Claude";
+const GM = "Gmail";
+const CHANNEL_ID = "UCX62dgJv9t36KC8GRoGstlA";
+
+/* credit price per vidIQ tool, from the tool docs */
+const COST = {
+  vidiq_balance:0, vidiq_user_channels:0, vidiq_social_account_list:0,
+  vidiq_comment_reply_permission:0, vidiq_authorize_with_youtube:0, vidiq_job_poll:0,
+  vidiq_generate_comment_replies:1, vidiq_reply_to_comment:1,
+  vidiq_channel_analytics:5, vidiq_channel_performance_trends:5, vidiq_user_videos:5,
+  vidiq_subscriber_insights:5, vidiq_outliers:5, vidiq_video_comments:5,
+  vidiq_instagram_my_account_analytics:5, vidiq_instagram_my_post_analytics:5,
+  vidiq_instagram_comment_list:5, vidiq_generate_titles:5, vidiq_score_title:5,
+  vidiq_score_thumbnail:5, vidiq_generate_thumbnail:22
+};
+
+const READ_CACHE = { cache:{ staleTime: 6*3600*1000, gcTime: 7*86400*1000 } };
+const FREE_CACHE = { cache:{ staleTime: 10*60*1000, gcTime: 86400*1000 } };
+
+const DEFAULT_STYLE =
+  "KP Does Tech house style: hard white stacked headline text with red and blue accent words, " +
+  "high-contrast subject cut out against a dark background, no clutter, text readable at phone size.";
+
+const DEFAULT_VOICE =
+  "Write like KP: direct, friendly, a little dry. Short sentences. No emoji, no exclamation stacking, " +
+  "no corporate filler. Never promise a date or a price you were not given.";
+
+const state = {
+  mcp:null, sample:null, db:null, user:null, uid:null,
+  balance:null, resetsAt:null, spent:0,
+  channel:null, accounts:[], igId:null, canReply:null,
+  tab:"pulse", mailFilter:"unread", seg:"yt",
+  voice:DEFAULT_VOICE, style:DEFAULT_STYLE,
+  handled:{}, videos:[], comments:[], mail:{}, showRaw:false
+};
+
+/* ---------- tiny dom helpers ---------- */
+const $ = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.prototype.slice.call((r||document).querySelectorAll(s));
+function el(tag,cls,txt){ const n=document.createElement(tag); if(cls) n.className=cls; if(txt!=null) n.textContent=String(txt); return n; }
+function icon(id,w){ const s=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  if(w){s.style.width=w+"px";s.style.height=w+"px";}
+  const u=document.createElementNS("http://www.w3.org/2000/svg","use"); u.setAttribute("href","#"+id); s.appendChild(u); return s; }
+function clear(n){ while(n.firstChild) n.removeChild(n.firstChild); return n; }
+function fmt(n){
+  if(n==null||n===""||isNaN(Number(n))) return "—";
+  const v=Number(n);
+  if(Math.abs(v)>=1e9) return (v/1e9).toFixed(1).replace(/\.0$/,"")+"B";
+  if(Math.abs(v)>=1e6) return (v/1e6).toFixed(1).replace(/\.0$/,"")+"M";
+  if(Math.abs(v)>=1e4) return Math.round(v/1e3)+"K";
+  if(Math.abs(v)>=1e3) return (v/1e3).toFixed(1).replace(/\.0$/,"")+"K";
+  return String(Math.round(v*10)/10);
+}
+function plain(n){ return n==null?"—":Number(n).toLocaleString("en-US"); }
+function ago(d){
+  const t = d instanceof Date ? d : new Date(d);
+  if(isNaN(t)) return "";
+  const s=(Date.now()-t.getTime())/1000;
+  if(s<60) return "now"; if(s<3600) return Math.floor(s/60)+"m";
+  if(s<86400) return Math.floor(s/3600)+"h";
+  if(s<604800) return Math.floor(s/86400)+"d";
+  return t.toLocaleDateString("en-US",{month:"short",day:"numeric"});
+}
+function initials(s){
+  const w=String(s||"?").replace(/^@/,"").trim().split(/[\s._-]+/).filter(Boolean);
+  return ((w[0]||"?")[0]+((w[1]||"")[0]||"")).toUpperCase();
+}
+function hueFor(s){ let h=0; const t=String(s||""); for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))%360; return h; }
+function toast(msg,kind){
+  const t=$("#toast"); t.textContent=msg; t.className="on"+(kind?" "+kind:"");
+  clearTimeout(toast._t); toast._t=setTimeout(function(){ t.className=""; },3400);
+}
+
+/* ---------- state render blocks ---------- */
+function stateBlock(opts){
+  const w=el("div","state"+(opts.err?" err":""));
+  w.appendChild(icon(opts.icon||(opts.err?"i-alert":"i-spark"),22));
+  w.appendChild(el("div","state-t",opts.title));
+  if(opts.body) w.appendChild(el("div","state-p",opts.body));
+  if(opts.action){
+    const b=el("button","btn sm",opts.action.label);
+    b.addEventListener("click",opts.action.run);
+    w.appendChild(b);
+  }
+  if(opts.link && /^https:\/\//.test(opts.link)){
+    const a=el("a","ext",opts.linkLabel||"Open");
+    a.href=opts.link; a.target="_blank"; a.rel="noopener noreferrer";
+    a.appendChild(icon("i-ext",13)); w.appendChild(a);
+  }
+  return w;
+}
+function loadingBlock(label){
+  const w=el("div","state");
+  const s=icon("i-refresh",22); s.classList.add("spin"); w.appendChild(s);
+  w.appendChild(el("div","state-p",label||"Working…"));
+  return w;
+}
+function loadBtnBlock(opts){
+  const w=el("div","card-b");
+  const p=el("p","hint",opts.body); p.style.margin="0 0 11px"; w.appendChild(p);
+  const b=el("button","btn primary wide");
+  b.appendChild(document.createTextNode(opts.label));
+  const c=el("span","cost"+(opts.cost>=22?" big":""),String(opts.cost)); b.appendChild(c);
+  b.addEventListener("click",opts.run);
+  if(state.balance!=null && state.balance<opts.cost){ b.disabled=true; }
+  w.appendChild(b);
+  if(state.balance!=null && state.balance<opts.cost){
+    w.appendChild(outOfCreditsNote());
+  }
+  return w;
+}
+function outOfCreditsNote(){
+  const n=el("div","note"); n.style.marginTop="10px";
+  n.appendChild(icon("i-coin",15));
+  const d=el("div");
+  d.appendChild(el("strong",null,"Out of vidIQ credits. "));
+  d.appendChild(document.createTextNode(
+    state.resetsAt ? "Your plan refills on "+new Date(state.resetsAt).toLocaleDateString("en-US",{month:"long",day:"numeric"})+"."
+                   : "Top up in vidIQ to use this."));
+  n.appendChild(d);
+  return n;
+}
+
+/* ---------- error mapping (one fix per code, never one generic banner) ---------- */
+function errInfo(e){
+  const code = e && e.code;
+  const msg  = (e && e.message) || "";
+  switch(code){
+    case "no_credits": return {title:"Out of vidIQ credits", body: state.resetsAt
+        ? "Refills "+new Date(state.resetsAt).toLocaleDateString("en-US",{month:"long",day:"numeric"})+". Free cards still work."
+        : "Top up in vidIQ, or wait for your plan to refill."};
+    case "needs_reauth": return {title:"Reconnect needed", body:"Open claude.ai → Settings → Connectors and reconnect "+(e.server||"the connector")+"."};
+    case "server_not_connected": return {title:"Connector not added", body:"Add "+(e.server||"it")+" in claude.ai → Settings → Connectors, then pull to refresh."};
+    case "selection_required": return {title:"Pick which account", body:"You have more than one "+(e.server||"connector")+" connected. claude.ai asks which to use — choose, then retry."};
+    case "not_in_manifest": return {title:"Switched off for this page", body:"This page is not allowed to call "+(e.server||"that connector")+" for you."};
+    case "blocked_by_policy": return {title:"Blocked by policy", body:"Your organization blocks this tool."};
+    case "approval_required": return {title:"Needs your approval", body:"claude.ai asks before this call runs. Tap again and choose Allow."};
+    case "server_unavailable": return {title:"vidIQ did not answer", body:"Upstream was unreachable. Try again in a moment.", retry:true};
+    case "rate_limited": return {title:"Too many calls", body:"Give it a few seconds, then retry.", retry:true};
+    case "tool_error": return {title:"The tool reported an error", body: msg || "No detail given."};
+    case "cancelled": return {title:"Cancelled", body:"The call was stopped. It may still have run."};
+    case "not_granted": case "capability_disabled": case "capability_removed":
+      return {title:"Connectors unavailable here", body:"Open this page from claude.ai while signed in to reach your connectors."};
+    default: return {title:"Could not load", body: msg || "Unexpected failure."};
+  }
+}
+function errBlock(e,retryFn){
+  const i=errInfo(e);
+  return stateBlock({err:true, icon:"i-alert", title:i.title, body:i.body,
+    action: (i.retry && retryFn) ? {label:"Retry", run:retryFn} : (retryFn?{label:"Try again",run:retryFn}:null)});
+}
+
+/* ---------- connector plumbing ---------- */
+async function call(server,tool,input,opts){
+  if(!state.mcp) throw {code:"not_granted",message:"No connector bridge in this view."};
+  const r = await state.mcp.callTool(server,tool,input,opts);
+  return { payload: r && r.payload, fresh: !(r && r.cache), storedAt: r && r.cache ? r.cache.storedAt : Date.now() };
+}
+/* free vidIQ read */
+async function vqFree(tool,input){ return call(VQ,tool,input,FREE_CACHE); }
+/* paid vidIQ read/action — always behind confirm */
+async function vqPaid(tool,input,label,opts){
+  const cost = COST[tool]||0;
+  if(state.balance!=null && state.balance<cost) throw {code:"no_credits"};
+  const ok = await confirmSpend(label,cost);
+  if(!ok) return null;
+  const r = await call(VQ,tool,input, opts||READ_CACHE);
+  if(r.fresh && cost){ state.spent+=cost; if(state.balance!=null) state.balance=Math.max(0,state.balance-cost); paintMeter(); }
+  return r;
+}
+async function gmail(tool,input,opts){ return call(GM,tool,input,opts||{cache:{staleTime:3*60*1000,gcTime:3600*1000}}); }
+
+/* ---------- confirm sheet ---------- */
+function openSheet(title,build){
+  $("#sheetTitle").textContent=title;
+  const b=clear($("#sheetBody")); build(b);
+  $("#sheet").classList.add("on"); $("#scrim").classList.add("on");
+}
+function closeSheet(){ $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); }
+$("#scrim").addEventListener("click",closeSheet);
+$("#sheetClose").addEventListener("click",closeSheet);
+
+function confirmSpend(label,cost){
+  if(!cost) return Promise.resolve(true);
+  return new Promise(function(resolve){
+    openSheet("Spend "+cost+" credit"+(cost===1?"":"s")+"?",function(b){
+      b.appendChild(el("p",null,label)).style.cssText="margin:0 0 12px;color:var(--ink-2);font-size:14px";
+      const dl=el("dl"); dl.style.margin="0 0 14px";
+      [["This call",cost+" credits"],
+       ["Balance now", state.balance==null?"unknown":plain(state.balance)+" credits"],
+       ["After", state.balance==null?"—":plain(Math.max(0,state.balance-cost))+" credits"],
+       ["Spent this session", plain(state.spent)+" credits"]].forEach(function(p){
+        const row=el("div","kv"); row.appendChild(el("dt",null,p[0])); row.appendChild(el("dd",null,p[1])); dl.appendChild(row);
+      });
+      b.appendChild(dl);
+      const row=el("div","btn-row");
+      const go=el("button","btn primary","Spend "+cost);
+      const no=el("button","btn ghost","Cancel");
+      go.addEventListener("click",function(){ closeSheet(); resolve(true); });
+      no.addEventListener("click",function(){ closeSheet(); resolve(false); });
+      row.appendChild(go); row.appendChild(no); b.appendChild(row);
+      const n=el("div","hint","A result already cached is served free — you are only charged for a fresh read.");
+      b.appendChild(n);
+    });
+  });
+}
+function confirmAct(title,detail,verb){
+  return new Promise(function(resolve){
+    openSheet(title,function(b){
+      const p=el("p",null,detail); p.style.cssText="margin:0 0 14px;color:var(--ink-2);font-size:14px;white-space:pre-wrap"; b.appendChild(p);
+      const row=el("div","btn-row");
+      const go=el("button","btn primary",verb); const no=el("button","btn ghost","Cancel");
+      go.addEventListener("click",function(){ closeSheet(); resolve(true); });
+      no.addEventListener("click",function(){ closeSheet(); resolve(false); });
+      row.appendChild(go); row.appendChild(no); b.appendChild(row);
+    });
+  });
+}
+
+/* ---------- payload digging (shapes are not guaranteed, so look, don't assume) ---------- */
+function findNum(obj,names,depth){
+  if(obj==null||depth>6) return null;
+  if(Array.isArray(obj)){ for(let i=0;i<obj.length;i++){ const v=findNum(obj[i],names,(depth||0)+1); if(v!=null) return v; } return null; }
+  if(typeof obj!=="object") return null;
+  for(let n=0;n<names.length;n++){ const k=names[n];
+    if(Object.prototype.hasOwnProperty.call(obj,k) && typeof obj[k]!=="object" && obj[k]!=null && !isNaN(Number(obj[k]))) return Number(obj[k]); }
+  for(const k in obj){ if(!Object.prototype.hasOwnProperty.call(obj,k)) continue;
+    const v=findNum(obj[k],names,(depth||0)+1); if(v!=null) return v; }
+  return null;
+}
+function findArr(obj,test,depth){
+  if(obj==null||depth>6) return null;
+  if(Array.isArray(obj)){ if(obj.length && test(obj[0])) return obj;
+    for(let i=0;i<obj.length;i++){ const v=findArr(obj[i],test,(depth||0)+1); if(v) return v; } return null; }
+  if(typeof obj!=="object") return null;
+  for(const k in obj){ if(!Object.prototype.hasOwnProperty.call(obj,k)) continue;
+    const v=findArr(obj[k],test,(depth||0)+1); if(v) return v; }
+  return null;
+}
+function str(v){ return (v==null)?"":String(v); }
+function rawBlock(payload){
+  const d=el("details","rawwrap");
+  d.appendChild(el("summary",null,"Raw response"));
+  let t; try{ t=JSON.stringify(payload,null,2); }catch(e){ t=String(payload); }
+  if(t && t.length>14000) t=t.slice(0,14000)+"\n… truncated";
+  d.appendChild(el("pre","raw",t));
+  return d;
+}
+/* YouTube Analytics style rows -> array of {key, vals{}} */
+function tabulate(payload){
+  if(!payload || typeof payload!=="object") return null;
+  const headers = payload.columnHeaders || payload.columnHeader || (payload.data&&payload.data.columnHeaders);
+  const rows = payload.rows || (payload.data&&payload.data.rows);
+  if(Array.isArray(headers)&&Array.isArray(rows)){
+    const names=headers.map(function(h){ return (h&&(h.name||h.columnName))||String(h); });
+    return rows.map(function(r){ const o={}; names.forEach(function(n,i){ o[n]=r[i]; }); return o; });
+  }
+  const objRows = findArr(payload,function(x){ return x && typeof x==="object" && !Array.isArray(x) &&
+    (("views" in x)||("engagedViews" in x)||("day" in x)||("date" in x)); },0);
+  return objRows||null;
+}
+function sumCol(rows,key){
+  if(!rows) return null; let s=null;
+  rows.forEach(function(r){ const v=r[key]; if(v!=null&&!isNaN(Number(v))){ s=(s||0)+Number(v); } });
+  return s;
+}
+function sparkline(rows,key){
+  const vals=[]; (rows||[]).forEach(function(r){ const v=Number(r[key]); if(!isNaN(v)) vals.push(v); });
+  if(vals.length<2) return null;
+  const W=300,H=56,P=3, max=Math.max.apply(null,vals), min=Math.min.apply(null,vals);
+  const span=(max-min)||1;
+  const x=function(i){ return P+i*(W-2*P)/(vals.length-1); };
+  const y=function(v){ return H-P-((v-min)/span)*(H-2*P); };
+  const ns="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox","0 0 "+W+" "+H); svg.setAttribute("class","spark");
+  svg.setAttribute("preserveAspectRatio","none"); svg.setAttribute("aria-hidden","true");
+  let d="",a="";
+  vals.forEach(function(v,i){ const cx=x(i).toFixed(1), cy=y(v).toFixed(1);
+    d += (i?"L":"M")+cx+" "+cy; a += (i?"L":"M")+cx+" "+cy; });
+  a += "L"+x(vals.length-1).toFixed(1)+" "+(H-P)+"L"+P+" "+(H-P)+"Z";
+  const fill=document.createElementNS(ns,"path");
+  fill.setAttribute("d",a); fill.setAttribute("fill","rgba(59,130,246,.16)");
+  const line=document.createElementNS(ns,"path");
+  line.setAttribute("d",d); line.setAttribute("fill","none");
+  line.setAttribute("stroke","var(--cool)"); line.setAttribute("stroke-width","1.6");
+  line.setAttribute("vector-effect","non-scaling-stroke");
+  const tip=document.createElementNS(ns,"circle");
+  tip.setAttribute("cx",x(vals.length-1)); tip.setAttribute("cy",y(vals[vals.length-1]));
+  tip.setAttribute("r","2.6"); tip.setAttribute("fill","var(--cool)");
+  svg.appendChild(fill); svg.appendChild(line); svg.appendChild(tip);
+  return {svg:svg, max:max, min:min, last:vals[vals.length-1], n:vals.length};
+}
+function tilesBlock(items){
+  const g=el("div","tiles");
+  items.forEach(function(it){
+    const t=el("div","tile");
+    t.appendChild(el("div","tile-k",it.k));
+    t.appendChild(el("div","tile-v",it.v));
+    if(it.d) t.appendChild(el("div","tile-d"+(it.dk?" "+it.dk:""),it.d));
+    g.appendChild(t);
+  });
+  return g;
+}
+
+/* ---------- credit meter ---------- */
+function paintMeter(){
+  const v=$("#meterVal"), f=$("#meterFill");
+  if(state.balance==null){ v.textContent="—"; f.style.width="0%"; return; }
+  v.textContent=plain(state.balance);
+  const max=state.maxCredits||150;
+  const pct=Math.max(0,Math.min(100,(state.balance/max)*100));
+  f.style.width=pct+"%";
+  const zero=state.balance<=0;
+  v.classList.toggle("zero",zero); f.classList.toggle("zero",zero);
+}
+$("#meter").addEventListener("click",function(){
+  openSheet("vidIQ credits",function(b){
+    const dl=el("dl"); dl.style.margin="0 0 12px";
+    [["Left now", state.balance==null?"unknown":plain(state.balance)],
+     ["Plan cap", plain(state.maxCredits||150)],
+     ["Refills", state.resetsAt?new Date(state.resetsAt).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):"—"],
+     ["Spent in this session", plain(state.spent)]].forEach(function(p){
+      const r=el("div","kv"); r.appendChild(el("dt",null,p[0])); r.appendChild(el("dd",null,p[1])); dl.appendChild(r);
+    });
+    b.appendChild(dl);
+    const t=el("div"); t.style.cssText="font-size:13px;color:var(--ink-2)";
+    t.appendChild(el("div",null,"What things cost: a metrics card or comment page is 5, a reply draft 1, posting a reply 1, a thumbnail render 22."));
+    const t2=el("div",null,"Reads are cached for six hours, so reopening a card you already loaded costs nothing.");
+    t2.style.marginTop="8px"; t.appendChild(t2);
+    b.appendChild(t);
+    const rb=el("button","btn wide","Re-check balance"); rb.style.marginTop="14px";
+    rb.addEventListener("click",function(){ closeSheet(); loadBalance(true); });
+    b.appendChild(rb);
+  });
+});
+async function loadBalance(force){
+  try{
+    const r = await call(VQ,"vidiq_balance",{}, force?{cache:{refresh:true,staleTime:0,gcTime:60000}}:{cache:{staleTime:60000,gcTime:600000}});
+    const p = r.payload||{};
+    state.balance = p.totalCredits!=null?Number(p.totalCredits):null;
+    state.maxCredits = (Number(p.maxRenewableCredits)||0)+(Number(p.maxAddOnCredits)||0) || 150;
+    state.resetsAt = p.renewableResetsAt||null;
+    paintMeter();
+    if(force) toast("Balance: "+plain(state.balance)+" credits", state.balance>0?"good":"bad");
+  }catch(e){
+    state.balance=null; paintMeter();
+    if(force) toast(errInfo(e).title,"bad");
+  }
+}
+
+/* ============================================================
+   PULSE
+   ============================================================ */
+async function loadAccounts(){
+  const box=$("#accountsBody");
+  try{
+    const r = await vqFree("vidiq_social_account_list",{});
+    const list = (r.payload && r.payload.accounts) || [];
+    state.accounts = list;
+    const ig = list.filter(function(a){ return a.platform==="INSTAGRAM" && a.connectionActive; })[0];
+    state.igId = ig ? ig.platformAccountId : null;
+    clear(box);
+    const rows=el("div","rows");
+    const seen={};
+    list.forEach(function(a){
+      const key=a.platform+":"+(a.username||a.platformAccountId);
+      if(seen[key]) return; seen[key]=1;
+      if(a.source==="manual" && !a.connectionActive) return;
+      const row=el("div","row");
+      const av=el("div","av",initials(a.displayName||a.username));
+      av.style.background="hsl("+hueFor(a.platform)+" 42% 26%)";
+      row.appendChild(av);
+      const m=el("div","row-main");
+      const t=el("div","row-t");
+      t.appendChild(el("div","row-name",a.displayName||a.username||a.platformAccountId));
+      m.appendChild(t);
+      m.appendChild(el("div","row-sub",(a.platform==="YOUTUBE"?"YouTube":a.platform==="INSTAGRAM"?"Instagram":a.platform)+
+        (a.username?" · @"+String(a.username).replace(/^@/,""):"")));
+      const meta=el("div","row-meta");
+      meta.appendChild(el("span","tag"+(a.connectionActive?" done":" open"), a.connectionActive?"live":"inactive"));
+      if(a.canPublish) meta.appendChild(el("span","tag","can post"));
+      m.appendChild(meta);
+      row.appendChild(m);
+      rows.appendChild(row);
+    });
+    if(!rows.childNodes.length) rows.appendChild(stateBlock({title:"No accounts connected",body:"Connect YouTube, Instagram or TikTok in vidIQ."}));
+    box.appendChild(rows);
+    const foot=el("div","card-b tight");
+    const n=el("div","note");
+    n.appendChild(icon("i-alert",15));
+    n.appendChild(el("div",null,"TikTok is not connected, so its analytics and comments cannot be read yet."));
+    foot.appendChild(n); box.appendChild(foot);
+  }catch(e){
+    clear(box).appendChild(errBlock(e,loadAccounts));
+  }
+}
+async function loadChannel(){
+  const box=$("#ytBody");
+  try{
+    const r = await vqFree("vidiq_user_channels",{});
+    const ch = ((r.payload&&r.payload.channels)||[])[0];
+    if(!ch){ clear(box).appendChild(stateBlock({title:"No authorized channel",body:"Authorize your YouTube channel in vidIQ to read its numbers."})); return; }
+    state.channel=ch;
+    $("#brandSub").textContent = ch.title || "KP Does Tech";
+    clear(box).appendChild(tilesBlock([
+      {k:"Subscribers", v:fmt(ch.subscriberCount), d:plain(ch.subscriberCount)},
+      {k:"Total views", v:fmt(ch.viewCount), d:plain(ch.viewCount)},
+      {k:"Videos", v:fmt(ch.videoCount), d:ch.handle||""}
+    ]));
+  }catch(e){ clear(box).appendChild(errBlock(e,loadChannel)); }
+}
+function idleYt28(){
+  clear($("#yt28Body")).appendChild(loadBtnBlock({
+    body:"Daily views, watch time, subscribers gained and engagement for the last 28 days, with a trend line.",
+    label:"Load 28 days ", cost:5, run:loadYt28
+  }));
+}
+async function loadYt28(){
+  const box=$("#yt28Body");
+  const end=new Date(), start=new Date(Date.now()-27*86400000);
+  const iso=function(d){ return d.toISOString().slice(0,10); };
+  try{
+    const r = await vqPaid("vidiq_channel_analytics",{
+      channelId:CHANNEL_ID, startDate:iso(start), endDate:iso(end), dimensions:["day"],
+      metrics:["views","engagedViews","estimatedMinutesWatched","subscribersGained","likes","comments"],
+      userGoal:"track daily channel performance from a phone dashboard"
+    },"Pull 28 days of daily YouTube metrics for "+(state.channel?state.channel.title:"your channel")+".");
+    if(r===null){ idleYt28(); return; }
+    clear(box);
+    const rows=tabulate(r.payload);
+    if(rows && rows.length){
+      const views=sumCol(rows,"views"), eng=sumCol(rows,"engagedViews");
+      const mins=sumCol(rows,"estimatedMinutesWatched"), gained=sumCol(rows,"subscribersGained");
+      const likes=sumCol(rows,"likes"), coms=sumCol(rows,"comments");
+      box.appendChild(tilesBlock([
+        {k:"Views", v:fmt(views), d:plain(views)},
+        {k:"Engaged views", v:fmt(eng), d:eng!=null?plain(eng):"not reported"},
+        {k:"Watch hours", v:mins!=null?fmt(mins/60):"—", d:mins!=null?plain(Math.round(mins))+" min":""},
+        {k:"Subs gained", v:gained!=null?("+"+fmt(gained)):"—", dk:"up", d:plain(gained)},
+        {k:"Likes", v:fmt(likes)},
+        {k:"Comments", v:fmt(coms)}
+      ]));
+      const sp=sparkline(rows,"views")||sparkline(rows,"engagedViews");
+      if(sp){
+        const b=el("div","card-b");
+        const h=el("div"); h.style.cssText="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px";
+        h.appendChild(el("div","tile-k","Views per day"));
+        h.appendChild(el("div","bar-v","peak "+fmt(sp.max)+" · last "+fmt(sp.last)));
+        b.appendChild(h); b.appendChild(sp.svg);
+        const f=el("div","stale","28 points · "+new Date(r.storedAt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}));
+        b.appendChild(f);
+        box.appendChild(b);
+      }
+    } else {
+      const b=el("div","card-b");
+      b.appendChild(stateBlock({icon:"i-alert",title:"Numbers came back in an unfamiliar shape",
+        body:"vidIQ answered, but not as a day-by-day table. The raw response is below — send it to Claude and this card gets taught the shape."}));
+      b.appendChild(rawBlock(r.payload));
+      box.appendChild(b);
+    }
+    const again=el("div","card-b tight");
+    const rb=el("button","btn sm","Refresh "); rb.appendChild(el("span","cost","5"));
+    rb.addEventListener("click",function(){ state.mcp.invalidate(VQ,"vidiq_channel_analytics").catch(function(){}); loadYt28(); });
+    again.appendChild(rb); box.appendChild(again);
+  }catch(e){ clear(box).appendChild(errBlock(e,idleYt28)); }
+}
+function idleIg(){
+  clear($("#igBody")).appendChild(loadBtnBlock({
+    body:"Followers, reach and account activity for @kpdoestech over the last 30 days.",
+    label:"Load Instagram ", cost:5, run:loadIg
+  }));
+}
+async function loadIg(){
+  const box=$("#igBody");
+  try{
+    const input={ period:"last_30_days", trendBy:"day", userGoal:"track Instagram growth from a phone dashboard" };
+    if(state.igId) input.platformAccountId=state.igId;
+    const r = await vqPaid("vidiq_instagram_my_account_analytics",input,"Pull 30 days of Instagram account metrics for @kpdoestech.");
+    if(r===null){ idleIg(); return; }
+    clear(box);
+    const p=r.payload||{};
+    const followers=findNum(p,["followers_count","followersCount","followers"],0);
+    const reach=findNum(p,["reach"],0);
+    const views=findNum(p,["views","impressions"],0);
+    const posts=findNum(p,["media_count","mediaCount","postCount"],0);
+    const any=[followers,reach,views,posts].some(function(v){ return v!=null; });
+    if(any){
+      box.appendChild(tilesBlock([
+        {k:"Followers", v:fmt(followers), d:followers!=null?plain(followers):"not reported"},
+        {k:"Reach 30d", v:fmt(reach)},
+        {k:"Views 30d", v:fmt(views)},
+        {k:"Posts", v:fmt(posts)}
+      ]));
+    }
+    const b=el("div","card-b");
+    if(!any){
+      b.appendChild(stateBlock({icon:"i-alert",title:"Could not find the headline numbers",
+        body:"Instagram answered but the fields are named differently than expected. Raw response below."}));
+    }
+    b.appendChild(rawBlock(p));
+    box.appendChild(b);
+  }catch(e){ clear(box).appendChild(errBlock(e,idleIg)); }
+}
+
+/* ============================================================
+   REPLIES — YouTube comments + Instagram comments
+   ============================================================ */
+async function checkReplyPermit(){
+  const box=$("#replyPermit"); clear(box);
+  try{
+    const r = await vqFree("vidiq_comment_reply_permission",{channelId:CHANNEL_ID});
+    const can = !!(r.payload && r.payload.canReply);
+    state.canReply=can;
+    if(can){
+      const n=el("div","note good"); n.appendChild(icon("i-check",15));
+      n.appendChild(el("div",null,"Replying is authorized for "+((state.channel&&state.channel.title)||"your channel")+"."));
+      box.appendChild(n);
+    } else {
+      const c=el("div","card");
+      const b=el("div","card-b");
+      b.appendChild(stateBlock({icon:"i-alert",title:"Replying is not authorized yet",
+        body:"You can read and draft now. To post from here, vidIQ needs YouTube's comment permission for your channel."}));
+      const btn=el("button","btn primary wide","Get the permission link ");
+      btn.appendChild(el("span","cost free","free"));
+      btn.addEventListener("click",function(){ authorizeReplies(b); });
+      b.appendChild(btn);
+      c.appendChild(b); box.appendChild(c);
+    }
+  }catch(e){ box.appendChild(errBlock(e,checkReplyPermit)); }
+}
+async function authorizeReplies(container){
+  const hold=clear(container); hold.appendChild(loadingBlock("Asking vidIQ for a sign-in link…"));
+  try{
+    const r = await vqFree("vidiq_authorize_with_youtube",{commentReplyChannelId:CHANNEL_ID});
+    const p=r.payload||{};
+    clear(hold);
+    const link = [p.url,p.link,p.authUrl,p.authorizationUrl,p.signInUrl].filter(function(u){ return typeof u==="string" && /^https:\/\//.test(u); })[0];
+    const verified = p.status==="verified" || p.verified===true;
+    if(verified){
+      hold.appendChild(stateBlock({icon:"i-check",title:"Authorized",body:"Replying is enabled. Load comments and post."}));
+      state.canReply=true; checkReplyPermit();
+    } else if(link){
+      hold.appendChild(stateBlock({icon:"i-ext",title:"Finish the Google sign-in",
+        body:"Open this, grant comment permission for your channel, then come back and tap Re-check.",
+        link:link, linkLabel:"Open Google sign-in"}));
+      const rb=el("button","btn wide","Re-check permission"); rb.style.marginTop="10px";
+      rb.addEventListener("click",checkReplyPermit); hold.appendChild(rb);
+    } else {
+      hold.appendChild(stateBlock({icon:"i-alert",title:"No link came back",body:"vidIQ answered without a sign-in link. Raw response below."}));
+      hold.appendChild(rawBlock(p));
+    }
+  }catch(e){ clear(hold).appendChild(errBlock(e,function(){ authorizeReplies(container); })); }
+}
+function idleInboxYt(){
+  clear($("#inboxYtBody")).appendChild(loadBtnBlock({
+    body:"Newest comment threads across your whole channel, with the ones you have already answered marked.",
+    label:"Load comments ", cost:5, run:loadInboxYt
+  }));
+}
+async function loadInboxYt(){
+  const box=$("#inboxYtBody");
+  try{
+    const r = await vqPaid("vidiq_video_comments",{
+      channelId:CHANNEL_ID, order:"time", maxResult:40,
+      userGoal:"answer unanswered viewer comments from a phone"
+    },"Read the 40 newest comment threads on your channel.");
+    if(r===null){ idleInboxYt(); return; }
+    const p=r.payload||{};
+    const threads = findArr(p,function(x){ return x && typeof x==="object" && (("commentId" in x)||("textDisplay" in x)||("text" in x)||("topLevelComment" in x)); },0) || [];
+    state.comments=threads;
+    clear(box);
+    if(!threads.length){
+      box.appendChild(stateBlock({icon:"i-check",title:"Nothing waiting",body:"No comment threads came back for this page."}));
+      const b=el("div","card-b"); b.appendChild(rawBlock(p)); box.appendChild(b); return;
+    }
+    const rows=el("div","rows");
+    threads.forEach(function(t,i){ rows.appendChild(commentRow(t,i)); });
+    box.appendChild(rows);
+    const foot=el("div","card-b tight");
+    foot.appendChild(el("div","stale",threads.length+" threads · read "+new Date(r.storedAt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})));
+    box.appendChild(foot);
+  }catch(e){ clear(box).appendChild(errBlock(e,idleInboxYt)); }
+}
+function cmtField(t,names){
+  for(let i=0;i<names.length;i++){
+    const parts=names[i].split(".");
+    let v=t, ok=true;
+    for(let j=0;j<parts.length;j++){ if(v&&typeof v==="object"&&parts[j] in v) v=v[parts[j]]; else { ok=false; break; } }
+    if(ok && v!=null && typeof v!=="object") return v;
+  }
+  return null;
+}
+function commentRow(t,i){
+  const text = str(cmtField(t,["textDisplay","text","topLevelComment.textDisplay","snippet.textDisplay","comment"]));
+  const author = str(cmtField(t,["authorDisplayName","author","topLevelComment.authorDisplayName","snippet.authorDisplayName"])) || "Viewer";
+  const likes = cmtField(t,["likeCount","likes","topLevelComment.likeCount"]);
+  const when = cmtField(t,["publishedAt","published","date","topLevelComment.publishedAt"]);
+  const vTitle = str(cmtField(t,["videoTitle","video.title"]));
+  const replies = Number(cmtField(t,["totalReplyCount","replyCount"])||0);
+  const cid = str(cmtField(t,["commentId","id","topLevelComment.id"]));
+  const vid = str(cmtField(t,["videoId","video.id"]));
+  const ownerAnswered = !!(t && (t.byChannelOwner===true)) || !!(state.handled[cid]);
+  const row=el("button","row");
+  const av=el("div","av",initials(author));
+  av.style.background="hsl("+hueFor(author)+" 38% 28%)";
+  row.appendChild(av);
+  const m=el("div","row-main");
+  const top=el("div","row-t");
+  top.appendChild(el("div","row-name",author));
+  if(when) top.appendChild(el("div","row-when",ago(when)));
+  m.appendChild(top);
+  m.appendChild(el("div","row-sub",text||"(no text)"));
+  const meta=el("div","row-meta");
+  if(ownerAnswered) meta.appendChild(el("span","tag done","answered"));
+  else meta.appendChild(el("span","tag open","open"));
+  if(likes!=null) meta.appendChild(el("span",null,fmt(likes)+" likes"));
+  if(replies) meta.appendChild(el("span",null,replies+" repl"+(replies===1?"y":"ies")));
+  if(vTitle) meta.appendChild(el("span",null,vTitle.length>34?vTitle.slice(0,34)+"…":vTitle));
+  m.appendChild(meta);
+  row.appendChild(m);
+  row.addEventListener("click",function(){ openComment({text:text,author:author,cid:cid,vid:vid,vTitle:vTitle,raw:t}); });
+  return row;
+}
+function openComment(c){
+  openSheet("Reply to "+c.author,function(b){
+    const q=el("div"); q.style.cssText="background:var(--input);border:1px solid var(--line);border-radius:10px;padding:11px;margin-bottom:12px";
+    q.appendChild(el("div","row-sub",c.text||"(no text)")).style.webkitLineClamp="8";
+    if(c.vTitle){ const v=el("div","stale",c.vTitle); v.style.marginTop="7px"; q.appendChild(v); }
+    b.appendChild(q);
+
+    const ta=el("textarea"); ta.id="cmtDraft"; ta.placeholder="Your reply";
+    b.appendChild(ta);
+    const hint=el("div","hint","Nothing is posted until you tap Post reply and confirm."); b.appendChild(hint);
+
+    const row1=el("div","btn-row"); row1.style.marginTop="12px";
+    const bClaude=el("button","btn primary","Draft with Claude "); bClaude.appendChild(el("span","cost free","free"));
+    bClaude.addEventListener("click",function(){ draftComment(c,ta,bClaude); });
+    const bTones=el("button","btn","vidIQ tones "); bTones.appendChild(el("span","cost","1"));
+    bTones.addEventListener("click",function(){ vidiqTones(c,ta,b); });
+    row1.appendChild(bClaude); row1.appendChild(bTones); b.appendChild(row1);
+
+    const row2=el("div","btn-row"); row2.style.marginTop="8px";
+    const post=el("button","btn primary wide");
+    post.appendChild(icon("i-send",15));
+    post.appendChild(document.createTextNode("Post reply "));
+    post.appendChild(el("span","cost","1"));
+    if(state.canReply===false){ post.disabled=true; }
+    post.addEventListener("click",function(){ postReply(c,ta,post); });
+    row2.appendChild(post); b.appendChild(row2);
+    if(state.canReply===false){
+      const n=el("div","note"); n.style.marginTop="10px";
+      n.appendChild(icon("i-alert",15));
+      n.appendChild(el("div",null,"Posting is locked until YouTube's comment permission is granted. Use the permission link on the Replies tab."));
+      b.appendChild(n);
+    }
+    const tgt=el("div","hint");
+    tgt.textContent = "Thread "+(c.cid||"?")+" · video "+(c.vid||"?");
+    tgt.style.marginTop="10px"; b.appendChild(tgt);
+  });
+}
+async function draftComment(c,ta,btn){
+  if(!state.sample){ toast("Claude is not available in this view","bad"); return; }
+  btn.disabled=true; const old=btn.textContent; btn.textContent="Thinking…";
+  try{
+    const prompt =
+      state.voice+"\n\n"+
+      "Write one reply to a YouTube comment on my own channel. One or two sentences, under 240 characters. "+
+      "Answer the question if there is one; otherwise be warm and specific about what they said. "+
+      "No hashtags, no emoji, no sign-off, no quoting them back. Output only the reply text.\n\n"+
+      "Video: "+(c.vTitle||"(unknown)")+"\nComment by "+c.author+": "+c.text;
+    const out = await state.sample(prompt,{modelTier:"quick",onText:function(ev){ ta.value=ev.text; }});
+    ta.value=(out&&out.text?out.text:ta.value).trim();
+  }catch(e){
+    const i=(e&&e.code)?{title:"Claude could not draft"}:{title:"Draft failed"};
+    toast(i.title+(e&&e.message?": "+e.message:""),"bad");
+  } finally { btn.disabled=false; btn.textContent=old; }
+}
+async function vidiqTones(c,ta,sheetBody){
+  try{
+    const r = await vqPaid("vidiq_generate_comment_replies",{
+      title:(c.vTitle||"My video").slice(0,200), comment:(c.text||"").slice(0,5000),
+      tones:["General","Thankful","Witty"]
+    },"Ask vidIQ for three reply options in different tones.",{cache:{staleTime:300000,gcTime:3600000}});
+    if(r===null) return;
+    const p=r.payload||{};
+    const opts = findArr(p,function(x){ return x && typeof x==="object" && (("reply" in x)||("text" in x)||("tone" in x)); },0) || [];
+    const wrap=el("div"); wrap.style.marginTop="10px";
+    if(!opts.length){ wrap.appendChild(rawBlock(p)); }
+    opts.forEach(function(o){
+      const t=str(o.reply||o.text||o.content), tone=str(o.tone||o.label||"option");
+      if(!t) return;
+      const btn=el("button","btn wide"); btn.style.cssText="justify-content:flex-start;text-align:left;margin-bottom:7px;white-space:normal;height:auto;padding:10px 12px";
+      const tg=el("span","tag",tone); tg.style.marginRight="8px";
+      btn.appendChild(tg); btn.appendChild(document.createTextNode(t));
+      btn.addEventListener("click",function(){ ta.value=t; toast("Dropped in. Edit before posting."); });
+      wrap.appendChild(btn);
+    });
+    sheetBody.appendChild(wrap);
+  }catch(e){ toast(errInfo(e).title,"bad"); }
+}
+async function postReply(c,ta,btn){
+  const text=(ta.value||"").trim();
+  if(!text){ toast("Write a reply first","bad"); return; }
+  if(!c.cid||!c.vid){ toast("This thread is missing its comment or video id","bad"); return; }
+  const ok = await confirmAct("Post this publicly?",
+    "As "+((state.channel&&state.channel.title)||"your channel")+", under "+(c.vTitle||"the video")+":\n\n“"+text+"”\n\nThis publishes immediately and costs 1 credit.","Post it");
+  if(!ok) return;
+  btn.disabled=true;
+  try{
+    const r = await vqPaid("vidiq_reply_to_comment",{
+      channelId:CHANNEL_ID, videoId:c.vid, parentCommentId:c.cid, text:text
+    },"Publish the reply you just approved.",{cache:false});
+    if(r===null){ btn.disabled=false; return; }
+    const p=r.payload||{};
+    if(p.status==="verification_required"){
+      toast("YouTube wants authorization first — nothing was posted","bad");
+      btn.disabled=false; checkReplyPermit(); return;
+    }
+    state.handled[c.cid]=true; saveHandled();
+    toast("Reply posted","good"); closeSheet();
+    if(state.mcp) state.mcp.invalidate(VQ,"vidiq_video_comments").catch(function(){});
+  }catch(e){
+    const i=errInfo(e);
+    toast(i.title+" — not retried, so you do not double-post","bad");
+    btn.disabled=false;
+  }
+}
+/* Instagram comments */
+function renderIgInbox(){
+  const host=clear($("#inboxIg"));
+  const c=el("div","card");
+  const h=el("div","card-h"); h.appendChild(icon("i-ig",15)); h.appendChild(el("h2",null,"Instagram comments"));
+  const right=el("div","right"); right.appendChild(el("span","cost","5")); h.appendChild(right);
+  c.appendChild(h);
+  const b=el("div","card-b");
+  const f=el("div","field");
+  f.appendChild(el("label","lb","Reel or post URL")).setAttribute("for","igUrl");
+  const inp=el("input"); inp.type="text"; inp.id="igUrl"; inp.placeholder="https://www.instagram.com/reel/…";
+  inp.autocomplete="off"; f.appendChild(inp);
+  b.appendChild(f);
+  const go=el("button","btn primary wide","Read comments "); go.appendChild(el("span","cost","5"));
+  go.addEventListener("click",function(){ loadIgComments(inp.value, out); });
+  b.appendChild(go);
+  const note=el("div","note"); note.style.marginTop="12px";
+  note.appendChild(icon("i-alert",15));
+  note.appendChild(el("div",null,"Read-only: vidIQ exposes no tool to post an Instagram reply, and commenter usernames are not included. Draft here, send in the app."));
+  b.appendChild(note);
+  const out=el("div"); b.appendChild(out);
+  c.appendChild(b); host.appendChild(c);
+}
+async function loadIgComments(url,out){
+  if(!/^https:\/\/(www\.)?instagram\.com\/(reel|p)\//.test(String(url||"").trim())){
+    toast("Paste a full instagram.com/reel/… or /p/… link","bad"); return;
+  }
+  clear(out).appendChild(loadingBlock("Reading comments…"));
+  try{
+    const r = await vqPaid("vidiq_instagram_comment_list",{postUrl:url.trim(),
+      userGoal:"read audience reaction on my own reel from a phone"},"Read one page of comments on that Instagram post.");
+    if(r===null){ clear(out); return; }
+    const p=r.payload||{};
+    const list = findArr(p,function(x){ return x && typeof x==="object" && (("text" in x)||("comment" in x)); },0)||[];
+    clear(out);
+    if(!list.length){ out.appendChild(stateBlock({icon:"i-alert",title:"No comments came back",body:"Raw response below."})); out.appendChild(rawBlock(p)); return; }
+    const rows=el("div","rows"); rows.style.marginTop="10px";
+    list.forEach(function(c){
+      const row=el("div","row");
+      const m=el("div","row-main");
+      m.appendChild(el("div","row-sub",str(c.text||c.comment)));
+      const meta=el("div","row-meta");
+      if(c.likeCount!=null||c.likes!=null) meta.appendChild(el("span",null,fmt(c.likeCount!=null?c.likeCount:c.likes)+" likes"));
+      if(c.replyCount!=null) meta.appendChild(el("span",null,c.replyCount+" replies"));
+      if(c.pinned) meta.appendChild(el("span","tag","pinned"));
+      if(c.likedByCreator||c.creatorLiked) meta.appendChild(el("span","tag done","you liked"));
+      if(c.createdAt||c.date) meta.appendChild(el("span",null,ago(c.createdAt||c.date)));
+      m.appendChild(meta);
+      row.appendChild(m); rows.appendChild(row);
+    });
+    out.appendChild(rows);
+  }catch(e){ clear(out).appendChild(errBlock(e,function(){ loadIgComments(url,out); })); }
+}
+
+/* ============================================================
+   MAIL — Gmail, free to read
+   ============================================================ */
+const MAIL_Q = {
+  unread:   "in:inbox is:unread -category:promotions -category:social",
+  brand:    'in:inbox newer_than:60d (sponsor OR sponsorship OR collab OR collaboration OR partnership OR "media kit" OR "paid promotion" OR "brand deal" OR "rate card")',
+  important:"in:inbox is:important newer_than:14d"
+};
+const BRAND_HINTS = /sponsor|collab|partnership|media kit|paid promotion|brand deal|rate card|campaign|ambassador/i;
+
+async function loadMail(filter){
+  state.mailFilter=filter||state.mailFilter;
+  $$(".chip[data-mail]").forEach(function(c){ c.setAttribute("aria-selected", String(c.dataset.mail===state.mailFilter)); });
+  const box=clear($("#mailBody"));
+  box.appendChild(loadingBlock("Reading Gmail…"));
+  try{
+    const r = await gmail("search_threads",{ query:MAIL_Q[state.mailFilter], pageSize:25, view:"THREAD_VIEW_SUMMARY" });
+    const p=r.payload||{};
+    const threads = (p.threads||findArr(p,function(x){ return x && typeof x==="object" && ("id" in x) && (("messages" in x)||("snippet" in x)); },0)||[]);
+    state.mail[state.mailFilter]=threads;
+    const cnt=$("#n"+state.mailFilter.charAt(0).toUpperCase()+state.mailFilter.slice(1));
+    if(cnt) cnt.textContent=String(threads.length);
+    clear(box);
+    if(!threads.length){
+      box.appendChild(stateBlock({icon:"i-check",title:"Clear",body:state.mailFilter==="unread"?"No unread mail that needs you.":"Nothing matched this filter."}));
+      return;
+    }
+    const rows=el("div","rows");
+    threads.forEach(function(t){ rows.appendChild(mailRow(t)); });
+    box.appendChild(rows);
+    const foot=el("div","card-b tight");
+    foot.appendChild(el("div","stale",threads.length+" threads · "+new Date(r.storedAt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})));
+    box.appendChild(foot);
+  }catch(e){
+    clear(box).appendChild(errBlock(e,function(){ loadMail(state.mailFilter); }));
+  }
+}
+function mailRow(t){
+  const msgs=t.messages||[];
+  const m=msgs[msgs.length-1]||msgs[0]||{};
+  const subject=str(m.subject||t.subject)||"(no subject)";
+  const from=str(m.sender||m.from)||"";
+  const name=from.replace(/<[^>]*>/,"").replace(/"/g,"").trim()||from;
+  const snippet=str(m.snippet||t.snippet);
+  const labels=(m.labelIds||t.labelIds||[]);
+  const unread=labels.indexOf("UNREAD")>-1;
+  const row=el("button","row");
+  const av=el("div","av",initials(name)); av.style.background="hsl("+hueFor(name)+" 36% 27%)";
+  row.appendChild(av);
+  const main=el("div","row-main");
+  const top=el("div","row-t");
+  if(unread) top.appendChild(el("span","dot"));
+  top.appendChild(el("div","row-name",name||"Unknown sender"));
+  if(m.date) top.appendChild(el("div","row-when",ago(m.date)));
+  main.appendChild(top);
+  const sub=el("div","row-sub"); sub.style.webkitLineClamp="1"; sub.style.fontWeight="500"; sub.style.color="var(--ink)";
+  sub.textContent=subject; main.appendChild(sub);
+  if(snippet) main.appendChild(el("div","row-sub",snippet));
+  const meta=el("div","row-meta");
+  if(unread) meta.appendChild(el("span","tag unread","unread"));
+  if(BRAND_HINTS.test(subject+" "+snippet)) meta.appendChild(el("span","tag brand","brand"));
+  if(t.messageCount>1) meta.appendChild(el("span",null,t.messageCount+" messages"));
+  main.appendChild(meta);
+  row.appendChild(main);
+  row.addEventListener("click",function(){ openThread(t.id,subject); });
+  return row;
+}
+async function openThread(threadId,subject){
+  openSheet(subject||"Thread",function(b){ b.appendChild(loadingBlock("Opening thread…")); });
+  try{
+    const r = await gmail("get_thread",{threadId:threadId,messageFormat:"PLAIN_TEXT"},{cache:{staleTime:120000,gcTime:1800000}});
+    const p=r.payload||{};
+    const msgs = p.messages || findArr(p,function(x){ return x && typeof x==="object" && (("plaintextBody" in x)||("snippet" in x)); },0) || [];
+    const last = msgs[msgs.length-1]||{};
+    const body=clear($("#sheetBody"));
+
+    const thread=el("div"); thread.style.cssText="max-height:34vh;overflow-y:auto;margin-bottom:12px";
+    msgs.slice(-3).forEach(function(m){
+      const c=el("div"); c.style.cssText="background:var(--input);border:1px solid var(--line);border-radius:10px;padding:11px;margin-bottom:8px";
+      const h=el("div"); h.style.cssText="display:flex;gap:8px;align-items:baseline;margin-bottom:6px";
+      const who=el("div","row-name",str(m.sender||m.from).replace(/<[^>]*>/,"").replace(/"/g,"").trim()||"—");
+      who.style.fontSize="13px"; h.appendChild(who);
+      if(m.date) h.appendChild(el("div","row-when",ago(m.date)));
+      c.appendChild(h);
+      const txt=el("div","row-sub",(str(m.plaintextBody||m.snippet)||"").slice(0,1400));
+      txt.style.webkitLineClamp="12"; c.appendChild(txt);
+      thread.appendChild(c);
+    });
+    body.appendChild(thread);
+
+    if(last.viewUrl && /^https:\/\//.test(last.viewUrl)){
+      const a=el("a","ext","Open in Gmail"); a.href=last.viewUrl; a.target="_blank"; a.rel="noopener noreferrer";
+      a.appendChild(icon("i-ext",13)); const w=el("div"); w.style.marginBottom="12px"; w.appendChild(a); body.appendChild(w);
+    }
+
+    const ta=el("textarea"); ta.placeholder="Your reply"; body.appendChild(ta);
+    body.appendChild(el("div","hint","Saving puts it in Gmail drafts. Sending goes out immediately, and asks you once more first."));
+
+    const r1=el("div","btn-row"); r1.style.marginTop="12px";
+    const bD=el("button","btn primary","Draft with Claude "); bD.appendChild(el("span","cost free","free"));
+    bD.addEventListener("click",function(){ draftEmail(msgs,subject,ta,bD); });
+    r1.appendChild(bD); body.appendChild(r1);
+
+    const r2=el("div","btn-row"); r2.style.marginTop="8px";
+    const save=el("button","btn","Save to drafts");
+    save.addEventListener("click",function(){ saveDraft(last,subject,ta,save); });
+    const send=el("button","btn");
+    send.appendChild(icon("i-send",15)); send.appendChild(document.createTextNode("Send now"));
+    send.addEventListener("click",function(){ sendReply(last,subject,ta,send); });
+    r2.appendChild(save); r2.appendChild(send); body.appendChild(r2);
+  }catch(e){
+    const body=clear($("#sheetBody"));
+    body.appendChild(errBlock(e,function(){ openThread(threadId,subject); }));
+  }
+}
+async function draftEmail(msgs,subject,ta,btn){
+  if(!state.sample){ toast("Claude is not available in this view","bad"); return; }
+  btn.disabled=true; const old=btn.textContent; btn.textContent="Thinking…";
+  try{
+    const convo = msgs.slice(-3).map(function(m){
+      return "From: "+str(m.sender||m.from)+"\n"+(str(m.plaintextBody||m.snippet)||"").slice(0,2500);
+    }).join("\n\n---\n\n");
+    const prompt =
+      state.voice+"\n\n"+
+      "Write a reply to the email thread below, as me. Keep it under 140 words. "+
+      "Open with the answer, not pleasantries. If they ask for rates, availability or deliverables I have not stated, "+
+      "ask the one question that unblocks it instead of inventing numbers. Plain text, no markdown, no subject line, "+
+      "no placeholder brackets. Output only the body.\n\n"+
+      "Subject: "+(subject||"(none)")+"\n\n"+convo;
+    const out = await state.sample(prompt,{modelTier:"default",onText:function(ev){ ta.value=ev.text; }});
+    ta.value=(out&&out.text?out.text:ta.value).trim();
+  }catch(e){ toast("Draft failed"+(e&&e.message?": "+e.message:""),"bad"); }
+  finally{ btn.disabled=false; btn.textContent=old; }
+}
+async function saveDraft(last,subject,ta,btn){
+  const text=(ta.value||"").trim();
+  if(!text){ toast("Write something first","bad"); return; }
+  if(!last.id){ toast("This message has no id to reply to","bad"); return; }
+  btn.disabled=true;
+  try{
+    const r = await gmail("create_draft",{ replyToMessageId:last.id, body:text, includeSignature:true },{cache:false});
+    const p=r.payload||{};
+    toast("Saved to Gmail drafts","good");
+    if(p.viewUrl && /^https:\/\//.test(p.viewUrl)){
+      const a=el("a","ext","Open the draft in Gmail"); a.href=p.viewUrl; a.target="_blank"; a.rel="noopener noreferrer";
+      a.appendChild(icon("i-ext",13)); const w=el("div"); w.style.marginTop="10px"; w.appendChild(a); $("#sheetBody").appendChild(w);
+    }
+  }catch(e){ toast(errInfo(e).title,"bad"); }
+  finally{ btn.disabled=false; }
+}
+async function sendReply(last,subject,ta,btn){
+  const text=(ta.value||"").trim();
+  if(!text){ toast("Write something first","bad"); return; }
+  if(!last.id){ toast("This message has no id to reply to","bad"); return; }
+  const to=str(last.sender||last.from);
+  const ok = await confirmAct("Send this email?",
+    "To: "+to+"\nSubject: Re: "+(subject||"")+"\n\n"+text+"\n\nIt goes out immediately.","Send");
+  if(!ok) return;
+  btn.disabled=true;
+  try{
+    await gmail("reply",{ messageId:last.id, body:text, includeSignature:true },{cache:false});
+    toast("Sent","good"); closeSheet();
+    if(state.mcp) state.mcp.invalidate(GM,"search_threads").catch(function(){});
+  }catch(e){
+    const i=errInfo(e);
+    toast(i.title+" — check Gmail Sent before trying again","bad");
+    btn.disabled=false;
+  }
+}
+
+/* ============================================================
+   STUDIO
+   ============================================================ */
+async function claudeTitles(){
+  const out=clear($("#titleOut"));
+  const t=$("#wtTitle").value.trim();
+  if(!t){ toast("Type a working title first","bad"); return; }
+  if(!state.sample){ toast("Claude is not available in this view","bad"); return; }
+  out.appendChild(loadingBlock("Writing variants…"));
+  try{
+    const prompt =
+      "You write YouTube titles for a consumer tech and gaming channel (KP Does Tech, 4.3k subs). "+
+      "High click-through frameworks only: an incomplete narrative that needs the click, a concrete stake, or a specific number. "+
+      "Hard rules: at most 55 characters each, no clickbait lying, and never use the words gaming, let's play, episode, part, stream or video. "+
+      "Return exactly 5 titles as a JSON array of strings and nothing else.\n\nWorking title: "+t;
+    const v = await state.sample.json(prompt,{modelTier:"default"});
+    const list = Array.isArray(v) ? v : (v && Array.isArray(v.titles) ? v.titles : null);
+    clear(out);
+    if(!list){ out.appendChild(stateBlock({icon:"i-alert",title:"Could not read the variants",body:"Claude did not return a list."})); return; }
+    const wrap=el("div"); wrap.style.marginTop="12px";
+    list.forEach(function(s){
+      if(typeof s!=="string") return;
+      const row=el("div"); row.style.cssText="display:flex;gap:9px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)";
+      const txt=el("div",null,s); txt.style.cssText="flex:1;font-size:14px;line-height:1.45";
+      const len=el("span","tag",String(s.length));
+      if(s.length>55) len.className="tag open";
+      const use=el("button","btn sm","Use");
+      use.addEventListener("click",function(){ $("#wtTitle").value=s; toast("Loaded into the title field"); });
+      row.appendChild(txt); row.appendChild(len); row.appendChild(use);
+      wrap.appendChild(row);
+    });
+    out.appendChild(wrap);
+  }catch(e){ clear(out).appendChild(errBlock(e,claudeTitles)); }
+}
+async function scoreTitle(){
+  const out=clear($("#titleOut"));
+  const t=$("#wtTitle").value.trim();
+  if(!t){ toast("Type a title first","bad"); return; }
+  try{
+    const r = await vqPaid("vidiq_score_title",{title:t.slice(0,200),type:$("#wtType").value,channelId:CHANNEL_ID,
+      userGoal:"compare title options before publishing"},"Score “"+t.slice(0,60)+"” for click-through.");
+    if(r===null) return;
+    const p=r.payload||{};
+    const score=findNum(p,["score","titleScore","overallScore"],0);
+    clear(out);
+    const w=el("div"); w.style.marginTop="12px";
+    if(score!=null){
+      w.appendChild(tilesBlock([{k:"Title score", v:String(Math.round(score)), d:"out of 100"}]));
+    }
+    w.appendChild(rawBlock(p));
+    out.appendChild(w);
+  }catch(e){ clear(out).appendChild(errBlock(e,scoreTitle)); }
+}
+async function vidiqTitles(){
+  const out=clear($("#titleOut"));
+  const t=$("#wtTitle").value.trim();
+  try{
+    const input={numTitles:5,type:$("#wtType").value,userGoal:"generate stronger title options"};
+    if(t) input.title=t.slice(0,500);
+    if(state.selectedVideo) input.videoId=state.selectedVideo;
+    if(!t && !state.selectedVideo){ toast("Type a title or pick a video first","bad"); return; }
+    const r = await vqPaid("vidiq_generate_titles",input,"Ask vidIQ for five scored title options.");
+    if(r===null) return;
+    const p=r.payload||{};
+    const list = findArr(p,function(x){ return x && typeof x==="object" && (("title" in x)||("text" in x)); },0);
+    clear(out);
+    const w=el("div"); w.style.marginTop="12px";
+    if(list && list.length){
+      list.forEach(function(o){
+        const s=str(o.title||o.text); if(!s) return;
+        const sc=findNum(o,["score"],0);
+        const row=el("div"); row.style.cssText="display:flex;gap:9px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)";
+        const txt=el("div",null,s); txt.style.cssText="flex:1;font-size:14px;line-height:1.45";
+        row.appendChild(txt);
+        if(sc!=null) row.appendChild(el("span","tag",String(Math.round(sc))));
+        const use=el("button","btn sm","Use");
+        use.addEventListener("click",function(){ $("#wtTitle").value=s; toast("Loaded"); });
+        row.appendChild(use); w.appendChild(row);
+      });
+    } else { w.appendChild(stateBlock({icon:"i-alert",title:"No titles in the response",body:"Raw below."})); }
+    w.appendChild(rawBlock(p));
+    out.appendChild(w);
+  }catch(e){ clear(out).appendChild(errBlock(e,vidiqTitles)); }
+}
+async function renderThumb(){
+  const out=clear($("#thumbOut"));
+  const dir=$("#thDir").value.trim();
+  const style=$("#thStyle").value.trim();
+  const title=$("#wtTitle").value.trim();
+  if(!dir){ toast("Describe what is in frame first","bad"); return; }
+  try{
+    const input={
+      userQuery:(dir+"\n\n"+style).slice(0,2000),
+      orientation:$("#thOrient").value,
+      purpose:"thumbnail"
+    };
+    if(title) input.title=title.slice(0,500);
+    if(state.selectedVideo) input.videoId=state.selectedVideo;
+    const r = await vqPaid("vidiq_generate_thumbnail",input,
+      "Render one thumbnail. This is the expensive one — 22 credits, charged on submit and refunded only if it fails.",{cache:false});
+    if(r===null) return;
+    const p=r.payload||{};
+    const jobId = p.mcpJobId||p.jobId||findArr(p,function(){return false;},0);
+    clear(out).appendChild(loadingBlock("Rendering… this takes a minute."));
+    if(!jobId){ clear(out).appendChild(stateBlock({icon:"i-alert",title:"No job id came back",body:"Raw below."})); out.appendChild(rawBlock(p)); return; }
+    pollThumb(String(jobId),out,0);
+  }catch(e){ clear(out).appendChild(errBlock(e,renderThumb)); }
+}
+async function pollThumb(jobId,out,tries){
+  if(tries>40){ clear(out).appendChild(stateBlock({icon:"i-alert",title:"Still rendering",body:"Give it a moment and tap Check again.",
+    action:{label:"Check again",run:function(){ pollThumb(jobId,out,0); }}})); return; }
+  try{
+    const r = await call(VQ,"vidiq_job_poll",{mcpJobId:jobId},{cache:false});
+    const p=r.payload||{};
+    const st=str(p.status||(p.result&&p.result.status));
+    if(st==="inprogress"||st===""){ setTimeout(function(){ pollThumb(jobId,out,tries+1); },5000); return; }
+    clear(out);
+    if(st==="completed"){
+      const url=[p.imageUrl,p.result&&p.result.imageUrl,p.result&&p.result.url].filter(function(u){ return typeof u==="string"&&/^https:\/\//.test(u); })[0];
+      const score=findNum(p,["score"],0);
+      const w=el("div"); w.style.marginTop="12px";
+      w.appendChild(stateBlock({icon:"i-check",title:"Thumbnail ready",
+        body:"Artifacts cannot display a remote image, so open it in a new tab to see and save it."+(score!=null?" vidIQ self-scored it "+Math.round(score)+"/100.":""),
+        link:url, linkLabel:"Open the thumbnail"}));
+      w.appendChild(rawBlock(p));
+      out.appendChild(w);
+    } else if(st==="failed"||st==="expired"){
+      const refunded = p.refunded===true;
+      out.appendChild(stateBlock({err:true,icon:"i-alert",title:"Render "+st,
+        body:(refunded?"Your 22 credits were refunded.":"Check your balance — the refund is not confirmed in the response.")+" "+str(p.message||"")}));
+      loadBalance(true);
+    } else {
+      out.appendChild(stateBlock({icon:"i-alert",title:"Status: "+st,body:str(p.message||"")}));
+      out.appendChild(rawBlock(p));
+    }
+  }catch(e){ clear(out).appendChild(errBlock(e,function(){ pollThumb(jobId,out,tries+1); })); }
+}
+async function scoreThumb(){
+  const out=clear($("#thumbOut"));
+  const title=$("#wtTitle").value.trim();
+  if(!state.selectedVideo){ toast("Pick one of your videos first","bad"); return; }
+  if(!title){ toast("A title is needed to score against","bad"); return; }
+  try{
+    const r = await vqPaid("vidiq_score_thumbnail",{videoId:state.selectedVideo,title:title.slice(0,200),
+      userGoal:"judge whether the current thumbnail earns the click"},"Score the live thumbnail on that video.");
+    if(r===null) return;
+    const p=r.payload||{};
+    const score=findNum(p,["score","overallScore"],0);
+    clear(out);
+    const w=el("div"); w.style.marginTop="12px";
+    if(score!=null) w.appendChild(tilesBlock([{k:"Thumbnail score",v:String(Math.round(score)),d:"out of 100"}]));
+    w.appendChild(rawBlock(p));
+    out.appendChild(w);
+  }catch(e){ clear(out).appendChild(errBlock(e,scoreThumb)); }
+}
+async function loadVideos(){
+  const box=$("#videosBody");
+  try{
+    const r = await vqPaid("vidiq_user_videos",{channelId:CHANNEL_ID,limit:25,order:"newest",
+      userGoal:"attach a real video to a title or thumbnail check"},"List your 25 newest uploads.");
+    if(r===null) return;
+    const p=r.payload||{};
+    const list = findArr(p,function(x){ return x && typeof x==="object" && (("videoId" in x)||("id" in x))&&(("title" in x)); },0)||[];
+    state.videos=list;
+    clear(box);
+    if(!list.length){ box.appendChild(stateBlock({icon:"i-alert",title:"No videos returned",body:"Raw below."}));
+      const b=el("div","card-b"); b.appendChild(rawBlock(p)); box.appendChild(b); return; }
+    const rows=el("div","rows");
+    list.forEach(function(v){
+      const id=str(v.videoId||v.id);
+      const row=el("button","row");
+      const main=el("div","row-main");
+      const top=el("div","row-t"); top.appendChild(el("div","row-name",str(v.title)));
+      if(v.publishedAt||v.published) top.appendChild(el("div","row-when",ago(v.publishedAt||v.published)));
+      main.appendChild(top);
+      const meta=el("div","row-meta");
+      if(v.privacyStatus) meta.appendChild(el("span","tag",str(v.privacyStatus)));
+      if(v.viewCount!=null) meta.appendChild(el("span",null,fmt(v.viewCount)+" views"));
+      meta.appendChild(el("span",null,id));
+      main.appendChild(meta);
+      row.appendChild(main);
+      row.addEventListener("click",function(){
+        state.selectedVideo=id;
+        $("#wtTitle").value=str(v.title);
+        $$(".row",rows).forEach(function(x){ x.style.background=""; });
+        row.style.background="var(--well)";
+        toast("Attached: "+str(v.title).slice(0,40));
+      });
+      rows.appendChild(row);
+    });
+    box.appendChild(rows);
+  }catch(e){ clear(box).appendChild(errBlock(e,loadVideos)); }
+}
+
+/* ============================================================
+   GROW
+   ============================================================ */
+async function loadOutliers(){
+  const out=clear($("#outliersOut"));
+  out.appendChild(loadingBlock("Hunting…"));
+  try{
+    const r = await vqPaid("vidiq_outliers",{
+      keyword:$("#olKey").value.trim()||"budget tech gadgets",
+      contentType:$("#olType").value, limit:15, publishedWithin:"thisMonth",
+      minEngagementRate:0.02,
+      userGoal:"find formats and angles worth adapting for my tech channel"
+    },"Find breakout videos in that topic from the last month.");
+    if(r===null){ clear(out); return; }
+    const p=r.payload||{};
+    const list=findArr(p,function(x){ return x && typeof x==="object" && ("title" in x)&&(("views" in x)||("viewCount" in x)||("breakoutScore" in x)); },0)||[];
+    clear(out);
+    if(!list.length){ out.appendChild(stateBlock({icon:"i-alert",title:"Nothing came back",body:"Try a broader topic. Raw below."})); out.appendChild(rawBlock(p)); return; }
+    const rows=el("div","rows"); rows.style.marginTop="12px";
+    list.forEach(function(v){
+      const score=findNum(v,["breakoutScore","outlierScore","score"],0);
+      const views=findNum(v,["viewCount","views"],0);
+      const row=el("div","row");
+      const tier = score>=10?"hot":score>=4?"warm":"cool";
+      const st=el("div"); st.style.cssText="width:3px;border-radius:2px;align-self:stretch;background:var(--"+tier+")"; row.appendChild(st);
+      const main=el("div","row-main");
+      main.appendChild(el("div","row-sub",str(v.title))).style.cssText="font-weight:500;color:var(--ink);-webkit-line-clamp:2";
+      const meta=el("div","row-meta");
+      if(score!=null) meta.appendChild(el("span","tag "+(tier==="hot"?"brand":tier==="warm"?"open":""),(Math.round(score*10)/10)+"x"));
+      if(views!=null) meta.appendChild(el("span",null,fmt(views)+" views"));
+      if(v.channelTitle||v.channel) meta.appendChild(el("span",null,str(v.channelTitle||v.channel)));
+      main.appendChild(meta);
+      const url=str(v.url||v.videoUrl||(v.videoId?"https://www.youtube.com/watch?v="+v.videoId:""));
+      if(/^https:\/\//.test(url)){
+        const a=el("a","ext","Watch"); a.href=url; a.target="_blank"; a.rel="noopener noreferrer";
+        a.appendChild(icon("i-ext",13)); a.style.marginTop="6px";
+        const w=el("div"); w.appendChild(a); main.appendChild(w);
+      }
+      row.appendChild(main); rows.appendChild(row);
+    });
+    out.appendChild(rows);
+  }catch(e){ clear(out).appendChild(errBlock(e,loadOutliers)); }
+}
+async function loadTrends(){
+  const box=$("#trendsBody");
+  try{
+    const r = await vqPaid("vidiq_channel_performance_trends",{channelId:CHANNEL_ID,
+      userGoal:"know whether a new upload is tracking above or below my own normal"},"Read your typical view-accumulation curve.");
+    if(r===null) return;
+    const p=r.payload||{};
+    clear(box);
+    const med=findNum(p,["median","p50"],0), avg=findNum(p,["avg","average","mean"],0),
+          mx=findNum(p,["max"],0), mn=findNum(p,["min"],0);
+    if([med,avg,mx,mn].some(function(v){return v!=null;})){
+      box.appendChild(tilesBlock([
+        {k:"Median", v:fmt(med)},{k:"Average", v:fmt(avg)},
+        {k:"Best", v:fmt(mx)},{k:"Worst", v:fmt(mn)}
+      ]));
+    }
+    const b=el("div","card-b"); b.appendChild(rawBlock(p)); box.appendChild(b);
+  }catch(e){ clear(box).appendChild(errBlock(e,loadTrends)); }
+}
+async function loadSubs(){
+  const box=$("#subsBody");
+  const tz = -(new Date().getTimezoneOffset()/60);
+  const sign = tz>=0?"+":"-";
+  const pad = function(n){ return (n<10?"0":"")+n; };
+  const off = tz===0 ? "Z" : (sign+pad(Math.abs(Math.trunc(tz)))+":00");
+  try{
+    const r = await vqPaid("vidiq_subscriber_insights",{channelId:CHANNEL_ID,audienceSource:"subscribers",
+      limit:20, timezoneOffset:off, userGoal:"find overlap channels and the best posting windows"},
+      "Read subscriber overlap and your best posting windows.");
+    if(r===null) return;
+    const p=r.payload||{};
+    clear(box);
+    const status=str(p.reportStatus||"");
+    if(status){
+      box.appendChild(stateBlock({icon:"i-refresh",title:"vidIQ is building the report",
+        body:str(p.message||"A subscriber report was not ready, so one was started. Check back in a while.")+" Nothing was charged."}));
+      const b=el("div","card-b"); b.appendChild(rawBlock(p)); box.appendChild(b); return;
+    }
+    const times=findArr(p,function(x){ return x && typeof x==="object" && (("hour" in x)||("window" in x)||("start" in x)); },0);
+    const chans=findArr(p,function(x){ return x && typeof x==="object" && (("channelTitle" in x)||("title" in x))&&(("overlap" in x)||("score" in x)||("subscriberCount" in x)); },0);
+    const b=el("div","card-b");
+    if(times&&times.length){
+      b.appendChild(el("div","tile-k","Best posting windows")).style.marginBottom="8px";
+      const bars=el("div","bars");
+      const vals=times.slice(0,6).map(function(t){ return findNum(t,["score","value","count","activity"],0)||0; });
+      const peak=Math.max.apply(null,vals.concat([1]));
+      times.slice(0,6).forEach(function(t,i){
+        const row=el("div","bar-row");
+        row.appendChild(el("div","bar-lb",str(t.window||t.label||((t.hour!=null?t.hour+":00":str(t.start))))));
+        row.appendChild(el("div","bar-v",fmt(vals[i])));
+        const tr=el("div","bar-track"); const f=el("div","bar-fill"); f.style.width=Math.round(vals[i]/peak*100)+"%";
+        tr.appendChild(f); row.appendChild(tr); bars.appendChild(row);
+      });
+      b.appendChild(bars);
+    }
+    if(chans&&chans.length){
+      const h=el("div","tile-k","Channels your subscribers also watch"); h.style.cssText="margin:14px 0 8px"; b.appendChild(h);
+      const rows=el("div","rows");
+      chans.slice(0,10).forEach(function(c){
+        const row=el("div","row"); row.style.padding="9px 0";
+        const av=el("div","av",initials(c.channelTitle||c.title)); av.style.background="hsl("+hueFor(c.channelTitle||c.title)+" 34% 26%)";
+        row.appendChild(av);
+        const m=el("div","row-main");
+        m.appendChild(el("div","row-name",str(c.channelTitle||c.title)));
+        const meta=el("div","row-meta");
+        const ov=findNum(c,["overlap","overlapPercent","score"],0);
+        if(ov!=null) meta.appendChild(el("span","tag",fmt(ov)));
+        if(c.subscriberCount!=null) meta.appendChild(el("span",null,fmt(c.subscriberCount)+" subs"));
+        m.appendChild(meta); row.appendChild(m); rows.appendChild(row);
+      });
+      b.appendChild(rows);
+    }
+    if(!(times&&times.length)&&!(chans&&chans.length)){
+      b.appendChild(stateBlock({icon:"i-alert",title:"Could not read the report shape",body:"Raw response below."}));
+    }
+    if(p.notes) b.appendChild(el("div","hint",typeof p.notes==="string"?p.notes:JSON.stringify(p.notes).slice(0,400)));
+    b.appendChild(rawBlock(p));
+    box.appendChild(b);
+  }catch(e){ clear(box).appendChild(errBlock(e,loadSubs)); }
+}
+
+/* ============================================================
+   settings + persistence
+   ============================================================ */
+function openSettings(){
+  openSheet("Settings",function(b){
+    const f1=el("div","field");
+    const l1=el("label","lb","How Claude should write as you"); l1.setAttribute("for","setVoice"); f1.appendChild(l1);
+    const t1=el("textarea"); t1.id="setVoice"; t1.value=state.voice; f1.appendChild(t1);
+    b.appendChild(f1);
+    const f2=el("div","field");
+    const l2=el("label","lb","Thumbnail style lock"); l2.setAttribute("for","setStyle"); f2.appendChild(l2);
+    const t2=el("textarea"); t2.id="setStyle"; t2.style.minHeight="72px"; t2.value=state.style; f2.appendChild(t2);
+    b.appendChild(f2);
+    const save=el("button","btn primary wide","Save");
+    save.addEventListener("click",async function(){
+      state.voice=t1.value.trim()||DEFAULT_VOICE;
+      state.style=t2.value.trim()||DEFAULT_STYLE;
+      $("#thStyle").value=state.style;
+      await savePrefs();
+      closeSheet(); toast("Saved","good");
+    });
+    b.appendChild(save);
+    const dl=el("dl"); dl.style.marginTop="16px";
+    [["Connectors", state.mcp?"reachable":"not reachable here"],
+     ["Claude drafting", state.sample?"on":"off"],
+     ["Cross-device memory", state.db?"on":"this device only"],
+     ["Channel", (state.channel&&state.channel.handle)||"—"],
+     ["Gmail", "your connected account — claude.ai asks which if you have more than one"]
+    ].forEach(function(p){ const r=el("div","kv"); r.appendChild(el("dt",null,p[0])); const d=el("dd",null,p[1]); d.style.textAlign="right"; d.style.fontFamily="var(--font-body)"; r.appendChild(d); dl.appendChild(r); });
+    b.appendChild(dl);
+  });
+}
+async function savePrefs(){
+  const payload={voice:state.voice,style:state.style};
+  try{ localStorage.setItem("kpdeck_prefs",JSON.stringify(payload)); }catch(e){}
+  if(state.db && state.uid){
+    try{ await state.db.collection("data/users/"+state.uid).doc("prefs").set(payload); }catch(e){}
+  }
+}
+async function saveHandled(){
+  try{ localStorage.setItem("kpdeck_handled",JSON.stringify(state.handled)); }catch(e){}
+  if(state.db && state.uid){
+    try{ await state.db.collection("data/users/"+state.uid).doc("handled").set({ids:Object.keys(state.handled)}); }catch(e){}
+  }
+}
+async function loadPrefs(){
+  try{
+    const raw=localStorage.getItem("kpdeck_prefs");
+    if(raw){ const p=JSON.parse(raw); if(p.voice) state.voice=p.voice; if(p.style) state.style=p.style; }
+    const h=localStorage.getItem("kpdeck_handled");
+    if(h) state.handled=JSON.parse(h)||{};
+  }catch(e){}
+  if(state.db && state.uid){
+    try{
+      const d=await state.db.doc("data/users/"+state.uid+"/prefs").get();
+      if(d && d.data){ if(d.data.voice) state.voice=d.data.voice; if(d.data.style) state.style=d.data.style; }
+      const hh=await state.db.doc("data/users/"+state.uid+"/handled").get();
+      if(hh && hh.data && Array.isArray(hh.data.ids)) hh.data.ids.forEach(function(id){ state.handled[id]=true; });
+    }catch(e){}
+  }
+  $("#thStyle").value=state.style;
+}
+
+/* ============================================================
+   tabs + boot
+   ============================================================ */
+const VALID=["pulse","inbox","mail","studio","grow"];
+function showTab(name,fromHash){
+  if(VALID.indexOf(name)<0) name="pulse";
+  state.tab=name;
+  $$(".view").forEach(function(v){ v.classList.toggle("on", v.id==="view-"+name); });
+  $$(".tab").forEach(function(t){ t.setAttribute("aria-selected", String(t.dataset.tab===name)); });
+  $("#main").scrollTop=0;
+  if(!fromHash){ try{ location.hash="#"+name; }catch(e){} }
+  try{ localStorage.setItem("kpdeck_tab",name); }catch(e){}
+  if(name==="mail" && !state.mail[state.mailFilter]) loadMail(state.mailFilter);
+  if(name==="inbox" && state.canReply===null) checkReplyPermit();
+}
+$$(".tab").forEach(function(t){ t.addEventListener("click",function(){ showTab(t.dataset.tab); }); });
+window.addEventListener("hashchange",function(){ showTab(String(location.hash||"").replace(/^#/,""),true); });
+
+$$(".chip[data-mail]").forEach(function(c){ c.addEventListener("click",function(){ loadMail(c.dataset.mail); }); });
+$("#segYt").addEventListener("click",function(){
+  state.seg="yt"; $("#segYt").setAttribute("aria-selected","true"); $("#segIg").setAttribute("aria-selected","false");
+  $("#inboxYt").style.display=""; $("#inboxIg").style.display="none"; $("#replyPermit").style.display="";
+});
+$("#segIg").addEventListener("click",function(){
+  state.seg="ig"; $("#segIg").setAttribute("aria-selected","true"); $("#segYt").setAttribute("aria-selected","false");
+  $("#inboxYt").style.display="none"; $("#inboxIg").style.display=""; $("#replyPermit").style.display="none";
+  if(!$("#inboxIg").childNodes.length) renderIgInbox();
+});
+$("#btnSettings").addEventListener("click",openSettings);
+$("#btnClaudeTitles").addEventListener("click",claudeTitles);
+$("#btnScoreTitle").addEventListener("click",scoreTitle);
+$("#btnVidiqTitles").addEventListener("click",vidiqTitles);
+$("#btnThumb").addEventListener("click",renderThumb);
+$("#btnScoreThumb").addEventListener("click",scoreThumb);
+$("#btnVideos").addEventListener("click",loadVideos);
+$("#btnOutliers").addEventListener("click",loadOutliers);
+$("#btnTrends").addEventListener("click",loadTrends);
+$("#btnSubs").addEventListener("click",loadSubs);
+document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeSheet(); });
+
+$("#pulseDate").textContent=new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+$("#thStyle").value=DEFAULT_STYLE;
+idleYt28(); idleIg(); idleInboxYt();
+
+function noConnectors(){
+  ["#accountsBody","#ytBody"].forEach(function(s){
+    clear($(s)).appendChild(stateBlock({err:true,icon:"i-plug",title:"Connectors not reachable",
+      body:"Open this page from claude.ai, signed in as yourself, so it can read your vidIQ and Gmail."}));
+  });
+  clear($("#mailBody")).appendChild(stateBlock({err:true,icon:"i-plug",title:"Gmail not reachable here",
+    body:"Open the page from claude.ai while signed in."}));
+}
+
+(async function boot(){
+  const get=function(n){
+    try{ return (window.claude && claude.use) ? claude.use(n).catch(function(){ return null; }) : Promise.resolve(null); }
+    catch(e){ return Promise.resolve(null); }
+  };
+  const res = await Promise.all([get("mcp"),get("sample"),get("db"),get("user")]);
+  state.mcp=res[0]; state.sample=res[1]; state.db=res[2]; state.user=res[3];
+  if(state.user){ try{ state.uid=await state.user.id(); }catch(e){} }
+  await loadPrefs();
+
+  const saved=(function(){ try{ return localStorage.getItem("kpdeck_tab"); }catch(e){ return null; } })();
+  showTab(String(location.hash||"").replace(/^#/,"")||saved||"pulse",true);
+
+  if(!state.mcp){ noConnectors(); return; }
+  await loadBalance(false);
+  loadChannel();
+  loadAccounts();
+  if(state.tab==="mail") loadMail(state.mailFilter);
+  if(state.tab==="inbox") checkReplyPermit();
+})();
+</script>
+</body>
+</html>
